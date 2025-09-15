@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forum</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-container">
+                <h1><a href="/">Forum</a></h1>
+                <div class="nav-links">
+                    {{if .IsLoggedIn}}
+                        <a href="/post/create">Create Post</a>
+                        <a href="/filter/my-posts">My Posts</a>
+                        <a href="/filter/liked-posts">Liked Posts</a>
+                        <a href="/logout">Logout</a>
+                    {{else}}
+                        <a href="/login">Login</a>
+                        <a href="/register">Register</a>
+                    {{end}}
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="sidebar">
+                <h3>Categories</h3>
+                <ul class="category-list">
+                    {{range .Categories}}
+                        <li><a href="/filter/category?id={{.ID}}">{{.Name}}</a></li>
+                    {{end}}
+                </ul>
+            </div>
+
+            <div class="content">
+                <div class="posts">
+                    {{range .Posts}}
+                        <div class="post">
+                            <div class="post-header">
+                                <h2>{{.Title}}</h2>
+                                <div class="post-meta">
+                                    <span>by {{.Username}}</span>
+                                    <span>{{.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                                </div>
+                            </div>
+                            <div class="post-content">
+                                <p>{{.Content}}</p>
+                            </div>
+                            <div class="post-categories">
+                                {{range .Categories}}
+                                    <span class="category-tag">{{.}}</span>
+                                {{end}}
+                            </div>
+                            <div class="post-actions">
+                                {{if $.IsLoggedIn}}
+                                    <form method="POST" action="/post/like" style="display: inline;">
+                                        <input type="hidden" name="post_id" value="{{.ID}}">
+                                        <button type="submit" class="like-btn">👍 {{.Likes}}</button>
+                                    </form>
+                                    <form method="POST" action="/post/dislike" style="display: inline;">
+                                        <input type="hidden" name="post_id" value="{{.ID}}">
+                                        <button type="submit" class="dislike-btn">👎 {{.Dislikes}}</button>
+                                    </form>
+                                {{else}}
+                                    <span class="like-count">👍 {{.Likes}}</span>
+                                    <span class="dislike-count">👎 {{.Dislikes}}</span>
+                                {{end}}
+                            </div>
+                        </div>
+                    {{end}}
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
