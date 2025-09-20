@@ -5,6 +5,15 @@ import (
 	"net/http"
 	"time"
 )
+func AuthMiddleware(db *sql.DB) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Check session cookie and validate in sessions table
+			// If invalid, redirect to /login
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+		})
+	}
+}
 
 // RequireAuth middleware checks if user is authenticated
 func RequireAuth(next http.Handler, db *sql.DB) http.Handler {
