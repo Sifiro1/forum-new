@@ -3,14 +3,16 @@ package database
 import (
     "database/sql"
     "fmt"
-    "io/ioutil"
-    "log"
+    "os"
 
     _ "github.com/mattn/go-sqlite3"
 )
 
 func InitDB() (*sql.DB, error) {
-    dbPath := "./data/forum.db"
+    dbPath := os.Getenv("DB_PATH")
+    if dbPath == "" {
+        dbPath = "./data/forum.db"
+    }
     db, err := sql.Open("sqlite3", dbPath)
     if err != nil {
         return nil, fmt.Errorf("failed to open database: %w", err)
@@ -18,7 +20,7 @@ func InitDB() (*sql.DB, error) {
 
     // Read and execute migration file
     migrationFile := "./migrations/001_initial_schema.sql"
-    migrationSQL, err := ioutil.ReadFile(migrationFile)
+    migrationSQL, err := os.ReadFile(migrationFile)
     if err != nil {
         db.Close()
         return nil, fmt.Errorf("failed to read migration file: %w", err)

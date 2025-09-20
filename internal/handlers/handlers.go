@@ -3,7 +3,6 @@ package handlers
 import (
     "database/sql"
     "github.com/google/uuid"
-    "golang.org/x/crypto/bcrypt"
     "net/http"
 )
 
@@ -39,7 +38,40 @@ func (h *Handlers) LoginForm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
-    http.Error(w, "Login not implemented", http.StatusNotImplemented)
+    if err := r.ParseForm(); err != nil {
+        http.Error(w, "Bad request", http.StatusBadRequest)
+        return
+    }
+    username := r.FormValue("username")
+    password := r.FormValue("password")
+
+    var storedPassword string
+    err := h.deps.DB.QueryRow("SELECT password FROM users WHERE username = ?", username).Scan(&storedPassword)
+    if err != nil {
+        http.Error(w, "Invalid username or password", http.StatusUnauthorized)
+        return
+    }
+
+    if err := h.deps.BcryptCompare([]byte(storedPassword), []byte(password)); err != nil {
+        http.Error(w, "Invalid username or password", http.StatusUnauthorized)
+        return
+    }
+
+    sessionID := h.deps.UUIDNew().String()
+    _, err = h.deps.DB.Exec("INSERT INTO sessions (id, user_id, expires_at) VALUES (?, (SELECT id FROM users WHERE username = ?), datetime('now', '+1 hour'))", sessionID, username)
+    if err != nil {
+        http.Error(w, "Failed to create session", http.StatusInternalServerError)
+        return
+    }
+
+    http.SetCookie(w, &http.Cookie{
+        Name:  "session_id",
+        Value: sessionID,
+        Path:  "/",
+        MaxAge: 3600,
+    })
+    http.Redirect(w, r, "/", http.StatusSeeOther)
+
 }
 
 func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
