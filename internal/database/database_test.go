@@ -16,7 +16,13 @@ func TestInitDB(t *testing.T) {
     }
     defer db.Close()
 
-    // Create a temporary migrations file
+    // Create a temporary migrations directory
+    err = os.MkdirAll("./migrations", 0755)
+    if err != nil {
+        t.Fatalf("Failed to create migrations directory: %v", err)
+    }
+
+    // Create a temporary migration file
     migrationContent := `
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -25,20 +31,14 @@ func TestInitDB(t *testing.T) {
             password TEXT NOT NULL
         );
     `
-    err = os.WriteFile("test_migration.sql", []byte(migrationContent), 0644)
+    migrationFile := "./migrations/001_initial_schema.sql"
+    err = os.WriteFile(migrationFile, []byte(migrationContent), 0644)
     if err != nil {
         t.Fatalf("Failed to write test migration file: %v", err)
     }
-    defer os.Remove("test_migration.sql")
+    defer os.Remove(migrationFile)
 
-    // Test InitDB with a temporary migration file
-    originalMigrationFile := "./migrations/001_initial_schema.sql"
-    err = os.Rename("test_migration.sql", originalMigrationFile)
-    if err != nil {
-        t.Fatalf("Failed to rename test migration file: %v", err)
-    }
-    defer os.Rename(originalMigrationFile, "test_migration.sql")
-
+    // Test InitDB
     db, err = InitDB()
     if err != nil {
         t.Fatalf("InitDB failed: %v", err)

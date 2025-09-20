@@ -2,14 +2,12 @@ package handlers
 
 import (
     "bytes"
-    "database/sql"
     "net/http"
     "net/http/httptest"
     "testing"
 
     "golang.org/x/crypto/bcrypt"
     "github.com/google/uuid"
-    _ "github.com/mattn/go-sqlite3"
 
     "forum/internal/database"
 )
