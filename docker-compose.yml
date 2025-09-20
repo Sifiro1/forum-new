@@ -6,10 +6,7 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - forum_data:/root/data
-    restart: unless-stopped
+      - ./data:/app/data
     environment:
-      - ENV=production
-
-volumes:
-  forum_data:
+      - PORT=8080
+      - DB_PATH=/app/data/forum.db
