@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Post.Title}} - Forum</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-container">
+                <h1><a href="/">Forum</a></h1>
+                <div class="nav-links">
+                    {{if .IsLoggedIn}}
+                        <a href="/create-post">Create Post</a>
+                        <a href="/my-posts">My Posts</a>
+                        <a href="/liked-posts">Liked Posts</a>
+                        <a href="/logout">Logout</a>
+                    {{else}}
+                        <a href="/login">Login</a>
+                        <a href="/register">Register</a>
+                    {{end}}
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="post-detail">
+                <div class="post">
+                    <div class="post-header">
+                        <h1>{{.Post.Title}}</h1>
+                        <div class="post-meta">
+                            <span>by {{.Post.Username}}</span>
+                            <span>{{.Post.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                        </div>
+                    </div>
+                    <div class="post-content">
+                        <p>{{.Post.Content}}</p>
+                    </div>
+                    <div class="post-categories">
+                        {{range .Post.Categories}}
+                            <span class="category-tag">{{.}}</span>
+                        {{end}}
+                    </div>
+                    <div class="post-actions">
+                        {{if .IsLoggedIn}}
+                            <form method="POST" action="/like-post" style="display: inline;">
+                                <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                                <button type="submit" class="like-btn">👍 {{.Post.Likes}}</button>
+                            </form>
+                            <form method="POST" action="/dislike-post" style="display: inline;">
+                                <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                                <button type="submit" class="dislike-btn">👎 {{.Post.Dislikes}}</button>
+                            </form>
+                        {{else}}
+                            <span class="like-count">👍 {{.Post.Likes}}</span>
+                            <span class="dislike-count">👎 {{.Post.Dislikes}}</span>
+                        {{end}}
+                    </div>
+                </div>
+
+                <div class="comments-section">
+                    <h3>Comments</h3>
+                    
+                    {{if .IsLoggedIn}}
+                        <form method="POST" action="/create-comment" class="comment-form">
+                            <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                            <textarea name="content" placeholder="Write a comment..." required></textarea>
+                            <button type="submit">Add Comment</button>
+                        </form>
+                    {{end}}
+
+                    <div class="comments">
+                        {{range .Comments}}
+                            <div class="comment">
+                                <div class="comment-header">
+                                    <span class="comment-author">{{.Username}}</span>
+                                    <span class="comment-date">{{.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                                </div>
+                                <div class="comment-content">
+                                    <p>{{.Content}}</p>
+                                </div>
+                                <div class="comment-actions">
+                                    {{if $.IsLoggedIn}}
+                                        <form method="POST" action="/like-comment" style="display: inline;">
+                                            <input type="hidden" name="comment_id" value="{{.ID}}">
+                                            <button type="submit" class="like-btn">👍 {{.Likes}}</button>
+                                        </form>
+                                        <form method="POST" action="/dislike-comment" style="display: inline;">
+                                            <input type="hidden" name="comment_id" value="{{.ID}}">
+                                            <button type="submit" class="dislike-btn">👎 {{.Dislikes}}</button>
+                                        </form>
+                                    {{else}}
+                                        <span class="like-count">👍 {{.Likes}}</span>
+                                        <span class="dislike-count">👎 {{.Dislikes}}</span>
+                                    {{end}}
+                                </div>
+                            </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

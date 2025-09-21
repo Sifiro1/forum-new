@@ -40,35 +40,78 @@ The application uses SQLite with the following tables:
 - `comment_likes` - Likes/dislikes for comments
 - `sessions` - User sessions
 
-## Installation & Usage
+## Установка и запуск
 
-### Local Development
+### 🚀 Способ 1: Локальный запуск с помощью Go
 
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   go mod download
-   ```
-3. Build and run:
-   ```bash
-   go build -o forum ./cmd/forum
-   ./forum
-   ```
-4. Open http://localhost:8080 in your browser
-
-### Docker Deployment
-
-1. Build and run with Docker Compose:
-   ```bash
-   docker-compose up --build
-   ```
-2. Access the application at http://localhost:8080
-
-### Docker Build Only
-
+1. Убедитесь что у вас установлен Go 1.22 или выше:
 ```bash
-docker build -t forum .
-docker run -p 8080:8080 forum
+go version
+```
+
+2. Клонируйте репозиторий и перейдите в папку:
+```bash
+cd /path/to/forum
+```
+
+3. Установите зависимости:
+```bash
+go mod tidy
+```
+
+4. Запустите проект:
+```bash
+go run ./cmd/forum
+```
+
+5. Откройте браузер и перейдите на **http://localhost:9000**
+
+### 🎯 Способ 2: Запуск с помощью bash скрипта
+
+1. Сделайте скрипт исполняемым (если еще не сделали):
+```bash
+chmod +x start.sh
+```
+
+2. Запустите скрипт:
+```bash
+./start.sh
+```
+
+3. Откройте браузер и перейдите на **http://localhost:9000**
+
+### 🐳 Способ 3: Запуск с Docker
+
+#### Предварительные требования
+- Убедитесь что Docker установлен и запущен:
+```bash
+docker --version
+docker-compose --version
+```
+
+#### Быстрый запуск с Docker Compose
+```bash
+docker-compose up --build
+```
+
+#### Ручная сборка и запуск Docker
+```bash
+# Сборка образа
+docker build -t forum-app .
+
+# Запуск контейнера
+docker run -p 9000:9000 -e PORT=9000 forum-app
+```
+
+4. Откройте браузер и перейдите на **http://localhost:9000**
+
+#### Остановка Docker контейнеров
+```bash
+# Остановка Docker Compose
+docker-compose down
+
+# Остановка отдельного контейнера
+docker stop <container_id>
 ```
 
 ## Project Structure

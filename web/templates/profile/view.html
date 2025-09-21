@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.ProfileUser.Username}} - Profile</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-container">
+                <h1><a href="/">Forum</a></h1>
+                <div class="nav-links">
+                    {{if .User}}
+                        <a href="/post/create">Create Post</a>
+                        <a href="/filter/my-posts">My Posts</a>
+                        <a href="/filter/liked-posts">Liked Posts</a>
+                        <a href="/profile/{{.User.Username}}">Profile</a>
+                        <a href="/logout">Logout</a>
+                    {{else}}
+                        <a href="/login">Login</a>
+                        <a href="/register">Register</a>
+                    {{end}}
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="profile-container">
+    <a href="/" class="button" style="margin-bottom: 20px;">Back to Home</a>
+    <div class="profile-header">
+        <div class="profile-avatar">
+            {{if .ProfileUser.Avatar}}
+                <img src="{{.ProfileUser.Avatar}}" alt="{{.ProfileUser.Username}}" class="avatar-large">
+            {{else}}
+                <div class="avatar-placeholder">{{.ProfileUser.Username | initials}}</div>
+            {{end}}
+        </div>
+        <div class="profile-info">
+            <h1>{{.ProfileUser.Username}}</h1>
+            {{if .ProfileUser.Bio}}
+                <p class="profile-bio">{{.ProfileUser.Bio}}</p>
+            {{else}}
+                <p class="profile-bio text-muted">No bio yet</p>
+            {{end}}
+            <div class="profile-meta">
+                <span class="meta-item">
+                    <i class="icon">📅</i>
+                    Joined {{.ProfileUser.CreatedAt.Format "Jan 2006"}}
+                </span>
+                <span class="meta-item">
+                    <i class="icon">🕒</i>
+                    Last active {{.ProfileUser.LastActive.Format "Jan 02, 2006 15:04"}}
+                </span>
+                {{if .ProfileUser.Role}}
+                    <span class="meta-item">
+                        <i class="icon">👑</i>
+                        {{.ProfileUser.Role}}
+                    </span>
+                {{end}}
+            </div>
+        </div>
+        {{if and .User (eq .User.ID .ProfileUser.ID)}}
+            <div class="profile-actions">
+                <a href="/profile/edit" class="button">Edit Profile</a>
+            </div>
+        {{end}}
+    </div>
+
+    <div class="profile-stats">
+        <div class="stat-item">
+            <div class="stat-number">{{.Stats.posts}}</div>
+            <div class="stat-label">Posts</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number">{{.Stats.comments}}</div>
+            <div class="stat-label">Comments</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number">{{.Stats.total_likes}}</div>
+            <div class="stat-label">Total Likes</div>
+        </div>
+    </div>
+
+    <div class="profile-content">
+        <div class="profile-tabs">
+            <a href="?tab=posts" class="tab-link {{if eq .ActiveTab "posts"}}active{{end}}">
+                Posts ({{.Stats.posts}})
+            </a>
+            <a href="?tab=comments" class="tab-link {{if eq .ActiveTab "comments"}}active{{end}}">
+                Comments ({{.Stats.comments}})
+            </a>
+        </div>
+
+        {{if eq .ActiveTab "posts"}}
+            {{if and .User (eq .User.ID .ProfileUser.ID)}}
+                <div class="profile-filters">
+                    <a href="?tab=posts&my=1" class="filter-link {{if .FilterMy}}active{{end}}">My Posts</a>
+                    <a href="?tab=posts&liked=1" class="filter-link {{if .FilterLiked}}active{{end}}">Liked Posts</a>
+                </div>
+            {{end}}
+        {{end}}
+
+        <div class="tab-content">
+            {{if eq .ActiveTab "posts"}}
+                {{if .Posts}}
+                    <div class="posts-list">
+                        {{range .Posts}}
+                            <article class="post-card">
+                                <div class="post-header">
+                                    <h3><a href="/posts/{{.ID}}">{{.Title}}</a></h3>
+                                    <div class="post-meta">
+                                        <span class="post-date">{{.CreatedAt}}</span>
+                                    </div>
+                                </div>
+                                <div class="post-content">
+                                    {{truncate .Content 200}}
+                                </div>
+                                <div class="post-footer">
+                                    <div class="post-stats">
+                                        <span class="stat">👍 {{.LikesCount}}</span>
+                                        <span class="stat">👎 {{.DislikesCount}}</span>
+                                        <span class="stat">💬 {{.CommentsCount}}</span>
+                                    </div>
+                                </div>
+                            </article>
+                        {{end}}
+                    </div>
+                {{else}}
+                    <div class="empty-state">
+                        <p>No posts yet.</p>
+                    </div>
+                {{end}}
+            {{else if eq .ActiveTab "comments"}}
+                {{if .Comments}}
+                    <div class="comments-list">
+                        {{range .Comments}}
+                            <div class="comment-card">
+                                <div class="comment-content">
+                                    {{truncate .Content 300}}
+                                </div>
+                                <div class="comment-meta">
+                                    <span class="comment-date">{{.CreatedAt}}</span>
+                                    <div class="comment-stats">
+                                        <span class="stat">👍 {{.LikesCount}}</span>
+                                        <span class="stat">👎 {{.DislikesCount}}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        {{end}}
+                    </div>
+                {{else}}
+                    <div class="empty-state">
+                        <p>No comments yet.</p>
+                    </div>
+                {{end}}
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0;
+}
+
+.profile-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.profile-avatar {
+    flex-shrink: 0;
+}
+
+.avatar-large {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--primary-color);
+}
+
+.avatar-placeholder {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), #1877f2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.profile-info {
+    flex: 1;
+}
+
+.profile-info h1 {
+    margin: 0 0 8px 0;
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.profile-bio {
+    margin: 0 0 12px 0;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    font-size: 14px;
+}
+
+.profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background-color: var(--border-color);
+    margin-bottom: 0;
+}
+
+.stat-item {
+    background: var(--bg-card);
+    padding: 16px;
+    text-align: center;
+    border: none;
+}
+
+.stat-number {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.stat-label {
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.profile-content {
+    background: var(--bg-card);
+    border: none;
+    box-shadow: none;
+}
+
+.profile-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.tab-link {
+    flex: 1;
+    padding: 16px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text-secondary);
+    background: var(--bg-card);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.tab-link:hover {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+.tab-link.active {
+    background: var(--bg-card);
+    color: var(--primary-color);
+    border-bottom: 2px solid var(--primary-color);
+}
+
+.tab-content {
+    padding: 0;
+}
+
+.posts-list, .comments-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.post-card, .comment-card {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    padding: 16px;
+}
+
+.post-header h3 {
+    margin: 0 0 8px 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.post-header h3 a {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.post-header h3 a:hover {
+    color: var(--primary-color);
+}
+
+.profile-filters {
+    display: flex;
+    gap: 8px;
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.filter-link {
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-size: 14px;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    transition: all 0.2s ease;
+}
+
+.filter-link:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.filter-link.active {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+@media (max-width: 768px) {
+    .profile-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .profile-stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+</style>
+        </div>
+    </main>
+</body>
+</html>
