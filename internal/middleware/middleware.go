@@ -1,13 +1,12 @@
 package middleware
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"fmt"
-	"log"
 	"net/http"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 // GetUserIDFromSession gets user ID from session cookie
@@ -50,4 +49,34 @@ func RequireAuth(next http.HandlerFunc, db *sql.DB) http.HandlerFunc {
 		}
 		next.ServeHTTP(w, r)
 	}
+}
+
+func CreateSession(w http.ResponseWriter, db *sql.DB, userID int) error {
+	// генерируем случайный ID для сессии
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return err
+	}
+	sessionID := hex.EncodeToString(b)
+
+	expiresAt := time.Now().Add(24 * time.Hour) // срок действия 1 день
+
+	// записываем в таблицу sessions
+	_, err := db.Exec(
+		"INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)",
+		sessionID, userID, expiresAt,
+	)
+	if err != nil {
+		return err
+	}
+
+	// устанавливаем cookie
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_id", // совпадает с GetUserIDFromSession
+		Value:    sessionID,
+		Expires:  expiresAt,
+		Path:     "/",
+		HttpOnly: true,
+	})
+	return nil
 }

@@ -1,0 +1,63 @@
+{{define "profile"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{{.ProfileUser.Username}} - Profile</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+    <nav>
+        <div class="nav-container">
+            <h1><a href="/">Forum</a></h1>
+            <div class="nav-links">
+                {{if .User}}
+                    <a href="/post/create">Create Post</a>
+                    <a href="/filter/my-posts">My Posts</a>
+                    <a href="/filter/liked-posts">Liked Posts</a>
+                {{else}}
+                    <a href="/login">Login</a>
+                    <a href="/register">Register</a>
+                {{end}}
+            </div>
+
+            {{if .User}}
+            <div class="user-menu">
+                <span class="username">{{.User.Username}}</span>
+                <a href="/logout" class="logout">Logout</a>
+            </div>
+            {{end}}
+        </div>
+    </nav>
+</header>
+
+<main>
+    <div class="profile-container">
+        <!-- тут больше не показываем bob -->
+    </div>
+
+    <style>
+    .nav-container {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+    }
+    .nav-links a {
+        margin-right:15px;
+    }
+    .user-menu {
+        display:flex;
+        align-items:center;
+        gap:10px;
+        font-weight:600;
+    }
+    .logout {
+        color:#f00;
+    }
+    </style>
+</main>
+</body>
+</html>
+{{end}}

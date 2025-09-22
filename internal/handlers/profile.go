@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"database/sql"
-	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"strings"
 
@@ -23,6 +23,8 @@ type ProfileData struct {
 	IsOwnProfile bool
 	CSRFToken    string
 	Error        string
+	ActiveTab    string
+	IsLoggedIn   bool
 }
 
 // UserStats represents user statistics
@@ -37,8 +39,8 @@ type UserStats struct {
 // ProfileHandler handles profile viewing
 func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Extract username from URL path /profile/{username}
-	path := strings.TrimPrefix(r.URL.Path, "/profile/")
-	username := strings.TrimSuffix(path, "/")
+	username := strings.TrimPrefix(r.URL.Path, "/profile/")
+	username = strings.TrimSuffix(username, "/")
 
 	if username == "" {
 		http.Error(w, "Username is required", http.StatusBadRequest)
@@ -56,6 +58,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "User not found", http.StatusNotFound)
 		return
 	} else if err != nil {
+		log.Printf("Error loading profile user from DB: %v", err)
 		http.Error(w, "Error loading profile", http.StatusInternalServerError)
 		return
 	}
@@ -63,6 +66,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Get user posts
 	posts, err := database.GetPostsByUserID(h.db, profileUser.ID)
 	if err != nil {
+		log.Printf("Error loading posts for user %d: %v", profileUser.ID, err)
 		http.Error(w, "Error loading posts", http.StatusInternalServerError)
 		return
 	}
@@ -70,6 +74,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Get user comments
 	comments, err := database.GetCommentsByUserID(h.db, profileUser.ID)
 	if err != nil {
+		log.Printf("Error loading comments for user %d: %v", profileUser.ID, err)
 		http.Error(w, "Error loading comments", http.StatusInternalServerError)
 		return
 	}
@@ -77,8 +82,14 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	// Get user statistics
 	stats, err := h.getUserStats(profileUser.ID)
 	if err != nil {
+		log.Printf("Error loading stats for user %d: %v", profileUser.ID, err)
 		http.Error(w, "Error loading statistics", http.StatusInternalServerError)
 		return
+	}
+
+	tab := r.URL.Query().Get("tab")
+	if tab == "" {
+		tab = "posts" // по умолчанию показываем посты
 	}
 
 	data := ProfileData{
@@ -88,116 +99,53 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		Comments:     comments,
 		UserStats:    stats,
 		IsOwnProfile: user != nil && user.ID == profileUser.ID,
+		ActiveTab:    tab,
+		IsLoggedIn:   user != nil,
 	}
 
-	tmpl := template.Must(template.New("profile").Funcs(utils.TemplateFuncs()).ParseFiles("web/templates/profile/view.html"))
+	// Parse template and handle parse errors explicitly (чтобы увидеть причину)
+	tmpl, err := template.New("profile").Funcs(utils.TemplateFuncs()).ParseFiles("templates/view.html")
+	if err != nil {
+		log.Printf("Error parsing template templates/view.html: %v", err)
+		return
+	}
+
+	// Execute and log execution error if any (пока для отладки возвращаем текст ошибки)
 	if err := tmpl.Execute(w, data); err != nil {
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
+		log.Printf("Error executing template templates/view.html: %v", err)
+		return
 	}
 }
 
-// ProfileEditHandler handles profile editing form display
-func (h *Handler) ProfileEditHandler(w http.ResponseWriter, r *http.Request) {
-	userID, err := middleware.GetUserIDFromSession(r, h.db)
-	if err != nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
-
-	user, err := database.GetUserByID(h.db, userID)
-	if err != nil {
-		http.Error(w, "Error loading user", http.StatusInternalServerError)
-		return
-	}
-
-	data := ProfileData{
-		User:        user,
-		ProfileUser: user,
-		CSRFToken:   h.generateCSRFToken(),
-	}
-
-	tmpl := template.Must(template.New("profile-edit").Funcs(utils.TemplateFuncs()).ParseFiles("web/templates/profile/edit.html"))
-	if err := tmpl.Execute(w, data); err != nil {
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
-	}
-}
-
-// ProfileUpdateHandler handles profile update form submission
-func (h *Handler) ProfileUpdateHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	userID, err := middleware.GetUserIDFromSession(r, h.db)
-	if err != nil {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return
-	}
-
-	user, err := database.GetUserByID(h.db, userID)
-	if err != nil {
-		http.Error(w, "Error loading user", http.StatusInternalServerError)
-		return
-	}
-
-	// Parse form data
-	err = r.ParseForm()
-	if err != nil {
-		h.renderProfileEditWithError(w, user, "Error parsing form data")
-		return
-	}
-
-	avatar := strings.TrimSpace(r.FormValue("avatar"))
-	bio := strings.TrimSpace(r.FormValue("bio"))
-
-	// Validate form data
-	if err := h.validateProfileData(avatar, bio); err != nil {
-		h.renderProfileEditWithError(w, user, err.Error())
-		return
-	}
-
-	// Update user profile
-	err = database.UpdateUserProfile(h.db, user.ID, avatar, bio)
-	if err != nil {
-		h.renderProfileEditWithError(w, user, "Error updating profile")
-		return
-	}
-
-	// Redirect to profile page
-	http.Redirect(w, r, fmt.Sprintf("/profile/%s", user.Username), http.StatusSeeOther)
-}
-
-// Helper functions
-
+// getUserStats вычисляет статистику пользователя
 func (h *Handler) getUserStats(userID int) (UserStats, error) {
 	var stats UserStats
 
-	// Get post count
+	// Количество постов
 	postCount, err := database.GetUserPostCount(h.db, userID)
 	if err != nil {
 		return stats, err
 	}
 
-	// Get comment count
+	// Количество комментариев
 	commentCount, err := database.GetUserCommentCount(h.db, userID)
 	if err != nil {
 		return stats, err
 	}
 
-	// Get like count
+	// Количество лайков
 	likeCount, err := database.GetUserLikeCount(h.db, userID)
 	if err != nil {
 		return stats, err
 	}
 
-	// Get dislike count
+	// Количество дизлайков
 	dislikeCount, err := database.GetUserDislikeCount(h.db, userID)
 	if err != nil {
 		return stats, err
 	}
 
-	// Get user join date
+	// Дата регистрации пользователя
 	user, err := database.GetUserByID(h.db, userID)
 	if err != nil {
 		return stats, err
@@ -212,42 +160,4 @@ func (h *Handler) getUserStats(userID int) (UserStats, error) {
 	}
 
 	return stats, nil
-}
-
-func (h *Handler) validateProfileData(avatar, bio string) error {
-	// Validate avatar URL if provided
-	if avatar != "" {
-		if !utils.IsValidURL(avatar) {
-			return fmt.Errorf("Invalid avatar URL format")
-		}
-		if !utils.IsValidImageURL(avatar) {
-			return fmt.Errorf("Avatar URL must point to an image file")
-		}
-	}
-
-	// Validate bio length
-	if len(bio) > 500 {
-		return fmt.Errorf("Bio must be 500 characters or less")
-	}
-
-	return nil
-}
-
-func (h *Handler) renderProfileEditWithError(w http.ResponseWriter, user *models.User, errorMsg string) {
-	data := ProfileData{
-		User:        user,
-		ProfileUser: user,
-		Error:       errorMsg,
-		CSRFToken:   h.generateCSRFToken(),
-	}
-
-	tmpl := template.Must(template.New("profile-edit").Funcs(utils.TemplateFuncs()).ParseFiles("web/templates/profile/edit.html"))
-	if err := tmpl.Execute(w, data); err != nil {
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
-	}
-}
-
-func (h *Handler) generateCSRFToken() string {
-	// Simple CSRF token generation - in production, use a proper implementation
-	return "csrf_token_placeholder"
 }

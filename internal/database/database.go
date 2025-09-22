@@ -6,7 +6,6 @@ import (
 	"forum/internal/models"
 	"os"
 	"path/filepath"
-	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -128,7 +127,7 @@ CREATE TABLE IF NOT EXISTS comment_likes (
     comment_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
     is_like BOOLEAN NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+ me   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(comment_id, user_id),
     FOREIGN KEY (comment_id) REFERENCES comments (id),
     FOREIGN KEY (user_id) REFERENCES users (id)
@@ -158,11 +157,11 @@ INSERT OR IGNORE INTO categories (name, description) VALUES
 
 // GetUserByUsername retrieves a user by username
 func GetUserByUsername(db *sql.DB, username string) (*models.User, error) {
-	query := "SELECT id, email, username, password_hash, COALESCE(avatar, '') as avatar, COALESCE(bio, '') as bio, created_at FROM users WHERE username = ?"
+	query := "SELECT id, email, username, password_hash, created_at FROM users WHERE username = ?"
 	row := db.QueryRow(query, username)
 
 	var user models.User
-	err := row.Scan(&user.ID, &user.Email, &user.Username, &user.PasswordHash, &user.Avatar, &user.Bio, &user.CreatedAt)
+	err := row.Scan(&user.ID, &user.Email, &user.Username, &user.PasswordHash, &user.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -172,11 +171,11 @@ func GetUserByUsername(db *sql.DB, username string) (*models.User, error) {
 
 // GetUserByID retrieves a user by ID
 func GetUserByID(db *sql.DB, userID int) (*models.User, error) {
-	query := "SELECT id, email, username, password_hash, COALESCE(avatar, '') as avatar, COALESCE(bio, '') as bio, created_at FROM users WHERE id = ?"
+	query := "SELECT id, email, username, password_hash, created_at FROM users WHERE id = ?"
 	row := db.QueryRow(query, userID)
 
 	var user models.User
-	err := row.Scan(&user.ID, &user.Email, &user.Username, &user.PasswordHash, &user.Avatar, &user.Bio, &user.CreatedAt)
+	err := row.Scan(&user.ID, &user.Email, &user.Username, &user.PasswordHash, &user.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -282,22 +281,4 @@ func GetUserDislikeCount(db *sql.DB, userID int) (int, error) {
 	`
 	err := db.QueryRow(query, userID, userID).Scan(&count)
 	return count, err
-}
-
-// UpdateUserProfile updates user profile information
-func UpdateUserProfile(db *sql.DB, userID int, avatar, bio string) error {
-	// First check if we need to add avatar and bio columns
-	_, err := db.Exec("ALTER TABLE users ADD COLUMN avatar TEXT")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		return err
-	}
-
-	_, err = db.Exec("ALTER TABLE users ADD COLUMN bio TEXT")
-	if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-		return err
-	}
-
-	query := "UPDATE users SET avatar = ?, bio = ? WHERE id = ?"
-	_, err = db.Exec(query, avatar, bio, userID)
-	return err
 }

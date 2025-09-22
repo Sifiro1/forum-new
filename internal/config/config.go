@@ -44,8 +44,8 @@ func Load() *Config {
 		DevMode:      getEnv("DEV_MODE", "true") == "true",
 
 		// Paths
-		TemplatesPath: "./web/templates/",
-		StaticPath:    "./web/static/",
+		TemplatesPath: "./templates/",
+		StaticPath:    "./static/",
 		UploadsPath:   "./uploads/",
 	}
 }

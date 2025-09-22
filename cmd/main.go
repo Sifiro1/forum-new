@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -10,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"forum/internal/handlers"
 	"forum/internal/database"
+	"forum/internal/handlers"
 )
 
 func main() {
@@ -32,6 +31,11 @@ func main() {
 
 	// Set up HTTP handlers
 	handler := handlers.NewHandler(db)
+
+	// Serve static files
+	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static/"))))
+
+	// Set up route handlers
 	http.HandleFunc("/", handler.HomeHandler)
 	http.HandleFunc("/register", handler.RegisterHandler)
 	http.HandleFunc("/login", handler.LoginHandler)
@@ -53,7 +57,7 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	
+
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: nil, // Use default ServeMux
@@ -62,6 +66,7 @@ func main() {
 	// Start server in a goroutine
 	go func() {
 		log.Printf("Server starting on port %s...", port)
+		log.Printf("Access the forum at: http://localhost:%s", port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("Server failed: %v", err)
 		}
