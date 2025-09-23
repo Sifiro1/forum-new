@@ -4,88 +4,60 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{{.User.Username}} - Profile</title>
+    <title>{{.ProfileUser.Username}} - Profile</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <header>
-        <nav>
-            <div class="nav-container">
-                <h1><a href="/">Forum</a></h1>
-                <div class="nav-links">
-                    {{if .IsLoggedIn}}
-                        <a href="/create">Create Post</a>
-                        <a href="/my-posts">My Posts</a>
-                        <a href="/liked-posts">Liked Posts</a>
-                    {{else}}
-                        <a href="/login">Login</a>
-                        <a href="/register">Register</a>
-                    {{end}}
-                </div>
-                {{if .IsLoggedIn}}
-                    <div class="user-menu">
-                        <span class="username">{{.CurrentUser.Username}}</span>
-                        <a href="/logout" class="logout">Logout</a>
-                    </div>
+<header>
+    <nav>
+        <div class="nav-container">
+            <h1><a href="/">Forum</a></h1>
+            <div class="nav-links">
+                {{if .User}}
+                    <a href="/post/create">Create Post</a>
+                    <a href="/filter/my-posts">My Posts</a>
+                    <a href="/filter/liked-posts">Liked Posts</a>
+                {{else}}
+                    <a href="/login">Login</a>
+                    <a href="/register">Register</a>
                 {{end}}
             </div>
-        </nav>
-    </header>
-    <main>
-        <div class="profile-container">
-            <h2>{{.User.Username}}'s Profile</h2>
-            <div class="profile-stats">
-                <p>Posts: {{.PostCount}}</p>
-                <p>Comments: {{.CommentCount}}</p>
-                <p>Likes Given: {{.LikeCount}}</p>
-                <p>Dislikes Given: {{.DislikeCount}}</p>
+
+            {{if .User}}
+            <div class="user-menu">
+                <span class="username">{{.User.Username}}</span>
+                <a href="/logout" class="logout">Logout</a>
             </div>
-            <h3>Posts</h3>
-            <div class="posts">
-                {{range .Posts}}
-                    <div class="post">
-                        <h3><a href="/post/{{.ID}}">{{.Title}}</a></h3>
-                        <p>{{truncate .Content 200}}</p>
-                        <div class="post-categories">
-                            {{range .Categories}}
-                                <span class="category-tag">{{.}}</span>
-                            {{end}}
-                        </div>
-                        <p>{{timeAgo .CreatedAt}} | 👍 {{.Likes}} | 👎 {{.Dislikes}}</p>
-                    </div>
-                {{end}}
-            </div>
+            {{end}}
         </div>
-        <style>
-            .nav-container {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-            }
-            .nav-links a {
-                margin-right: 15px;
-            }
-            .user-menu {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                font-weight: 600;
-            }
-            .logout {
-                color: #f00;
-            }
-            .profile-stats {
-                display: flex;
-                gap: 20px;
-                margin-bottom: 20px;
-            }
-            .posts {
-                display: flex;
-                flex-direction: column;
-                gap: 15px;
-            }
-        </style>
-    </main>
+    </nav>
+</header>
+
+<main>
+    <div class="profile-container">
+        <!-- тут больше не показываем bob -->
+    </div>
+
+    <style>
+    .nav-container {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+    }
+    .nav-links a {
+        margin-right:15px;
+    }
+    .user-menu {
+        display:flex;
+        align-items:center;
+        gap:10px;
+        font-weight:600;
+    }
+    .logout {
+        color:#f00;
+    }
+    </style>
+</main>
 </body>
 </html>
 {{end}}

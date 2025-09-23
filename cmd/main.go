@@ -2,14 +2,16 @@ package main
 
 import (
 	"context"
-	"forum/internal/database"
-	"forum/internal/handlers"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"forum/internal/database"
+	"forum/internal/handlers"
+	"forum/internal/middleware"
 )
 
 func main() {
@@ -32,30 +34,35 @@ func main() {
 	handler := handlers.NewHandler(db)
 
 	// Serve static files
-	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
+	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static/"))))
 
 	// Set up route handlers
 	http.HandleFunc("/", handler.HomeHandler)
+	http.HandleFunc("/post/", handler.PostHandler)
+	http.HandleFunc("/profile/", handler.ProfileHandler)
+
 	http.HandleFunc("/register", handler.RegisterHandler)
 	http.HandleFunc("/login", handler.LoginHandler)
 	http.HandleFunc("/logout", handler.LogoutHandler)
-	http.HandleFunc("/create", handler.CreatePostHandler)
-	http.HandleFunc("/like", handler.LikePostHandler)
-	http.HandleFunc("/dislike", handler.DislikePostHandler)
-	http.HandleFunc("/comment", handler.CreateCommentHandler)
-	http.HandleFunc("/like-comment", handler.LikeCommentHandler)
-	http.HandleFunc("/dislike-comment", handler.DislikeCommentHandler)
-	http.HandleFunc("/filter", handler.FilterByCategoryHandler)
-	http.HandleFunc("/my-posts", handler.MyPostsHandler)
-	http.HandleFunc("/liked-posts", handler.LikedPostsHandler)
-	http.HandleFunc("/post/", handler.PostHandler)
-	http.HandleFunc("/profile/", handler.ProfileHandler)
+	http.HandleFunc("/create-post", handler.CreatePostHandler)
+	http.HandleFunc("/edit/", handler.EditPostHandler)
+	http.HandleFunc("/delete/", handler.DeletePostHandler)
+
+	http.HandleFunc("/my-posts", middleware.RequireAuth(handler.MyPostsHandler, db))
+	http.HandleFunc("/liked-posts", middleware.RequireAuth(handler.LikedPostsHandler, db))
+
+	http.HandleFunc("/like", middleware.RequireAuth(handler.LikePostHandler, db))
+	http.HandleFunc("/dislike", middleware.RequireAuth(handler.DislikePostHandler, db))
+	http.HandleFunc("/comment", middleware.RequireAuth(handler.CreateCommentHandler, db))
+	http.HandleFunc("/like-comment", middleware.RequireAuth(handler.LikeCommentHandler, db))
+	http.HandleFunc("/dislike-comment", middleware.RequireAuth(handler.DislikeCommentHandler, db))
 
 	// Create server
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
+
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: nil, // Use default ServeMux
@@ -76,10 +83,14 @@ func main() {
 	<-quit
 	log.Println("Shutting down server...")
 
+	// The context is used to inform the server it has 5 seconds to finish
+	// the request it is currently handling
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Fatal("Server forced to shutdown: ", err)
 	}
+
 	log.Println("Server exiting")
 }

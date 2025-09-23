@@ -1,3 +1,4 @@
+{{define "post"}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,11 +13,10 @@
             <div class="nav-container">
                 <h1><a href="/">Forum</a></h1>
                 <div class="nav-links">
-                    <a href="/">Home</a>
-                    <a href="/my-posts">My Posts</a>
-                    <a href="/liked-posts">Liked Posts</a>
                     {{if .IsLoggedIn}}
-                        <a href="/create">Create Post</a>
+                        <a href="/create-post">Create Post</a>
+                        <a href="/my-posts">My Posts</a>
+                        <a href="/liked-posts">Liked Posts</a>
                         <span class="username">{{.User.Username}}</span>
                         <a href="/logout">Logout</a>
                     {{else}}
@@ -27,6 +27,7 @@
             </div>
         </nav>
     </header>
+
     <main>
         <div class="container">
             <div class="post-detail">
@@ -35,7 +36,7 @@
                         <h1>{{.Post.Title}}</h1>
                         <div class="post-meta">
                             <span>by {{.Post.Username}}</span>
-                            <span>{{timeAgo .Post.CreatedAt}}</span>
+                            <span>{{formatTime .Post.CreatedAt}}</span>
                         </div>
                     </div>
                     <div class="post-content">
@@ -48,11 +49,11 @@
                     </div>
                     <div class="post-actions">
                         {{if .IsLoggedIn}}
-                            <form method="POST" action="/like" style="display: inline;">
+                            <form method="POST" action="/like-post" style="display: inline;">
                                 <input type="hidden" name="post_id" value="{{.Post.ID}}">
                                 <button type="submit" class="like-btn">👍 {{.Post.Likes}}</button>
                             </form>
-                            <form method="POST" action="/dislike" style="display: inline;">
+                            <form method="POST" action="/dislike-post" style="display: inline;">
                                 <input type="hidden" name="post_id" value="{{.Post.ID}}">
                                 <button type="submit" class="dislike-btn">👎 {{.Post.Dislikes}}</button>
                             </form>
@@ -62,21 +63,24 @@
                         {{end}}
                     </div>
                 </div>
+
                 <div class="comments-section">
                     <h3>Comments</h3>
+                    
                     {{if .IsLoggedIn}}
-                        <form method="POST" action="/comment" class="comment-form">
+                        <form method="POST" action="/create-comment" class="comment-form">
                             <input type="hidden" name="post_id" value="{{.Post.ID}}">
                             <textarea name="content" placeholder="Write a comment..." required></textarea>
                             <button type="submit">Add Comment</button>
                         </form>
                     {{end}}
+
                     <div class="comments">
                         {{range .Comments}}
                             <div class="comment">
                                 <div class="comment-header">
                                     <span class="comment-author">{{.Username}}</span>
-                                    <span class="comment-date">{{timeAgo .CreatedAt}}</span>
+                                    <span class="comment-date">{{formatTime .CreatedAt}}</span>
                                 </div>
                                 <div class="comment-content">
                                     <p>{{.Content}}</p>
@@ -105,3 +109,4 @@
     </main>
 </body>
 </html>
+{{end}}

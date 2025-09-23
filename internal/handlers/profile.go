@@ -1,59 +1,163 @@
 package handlers
 
 import (
+	"database/sql"
+	"html/template"
+	"log"
+	"net/http"
+	"strings"
+
 	"forum/internal/database"
 	"forum/internal/middleware"
 	"forum/internal/models"
 	"forum/internal/utils"
-	"html/template"
-	"net/http"
-	"strings"
 )
 
-// ProfileHandler handles user profile display
+// ProfileData represents data for profile templates
+type ProfileData struct {
+	User         *models.User
+	ProfileUser  *models.User
+	Posts        []models.Post
+	Comments     []models.Comment
+	UserStats    UserStats
+	IsOwnProfile bool
+	CSRFToken    string
+	Error        string
+	ActiveTab    string
+	IsLoggedIn   bool
+}
+
+// UserStats represents user statistics
+type UserStats struct {
+	PostCount    int
+	CommentCount int
+	LikeCount    int
+	DislikeCount int
+	JoinedAt     string
+}
+
+// ProfileHandler handles profile viewing
 func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
+	// Extract username from URL path /profile/{username}
 	username := strings.TrimPrefix(r.URL.Path, "/profile/")
-	user, err := database.GetUserByUsername(h.db, username)
-	if err != nil {
+	username = strings.TrimSuffix(username, "/")
+
+	if username == "" {
+		http.Error(w, "Username is required", http.StatusBadRequest)
+		return
+	}
+
+	// Get current user if logged in
+	var user *models.User
+	if userID, err := middleware.GetUserIDFromSession(r, h.db); err == nil {
+		user, _ = database.GetUserByID(h.db, userID)
+	}
+
+	profileUser, err := database.GetUserByUsername(h.db, username)
+	if err == sql.ErrNoRows {
 		http.Error(w, "User not found", http.StatusNotFound)
 		return
-	}
-	posts, err := database.GetPostsByUserID(h.db, user.ID)
-	if err != nil {
-		http.Error(w, "Failed to load posts", http.StatusInternalServerError)
+	} else if err != nil {
+		log.Printf("Error loading profile user from DB: %v", err)
+		http.Error(w, "Error loading profile", http.StatusInternalServerError)
 		return
 	}
-	postCount, _ := database.GetUserPostCount(h.db, user.ID)
-	commentCount, _ := database.GetUserCommentCount(h.db, user.ID)
-	likeCount, _ := database.GetUserLikeCount(h.db, user.ID)
-	dislikeCount, _ := database.GetUserDislikeCount(h.db, user.ID)
-	var isLoggedIn bool
-	var currentUser *models.User
-	if userID, err := middleware.GetUserIDFromSession(r, h.db); err == nil {
-		currentUser, _ = database.GetUserByID(h.db, userID)
-		isLoggedIn = true
+
+	// Get user posts
+	posts, err := database.GetPostsByUserID(h.db, profileUser.ID)
+	if err != nil {
+		log.Printf("Error loading posts for user %d: %v", profileUser.ID, err)
+		http.Error(w, "Error loading posts", http.StatusInternalServerError)
+		return
 	}
-	data := struct {
-		User         *models.User
-		Posts        []models.Post
-		PostCount    int
-		CommentCount int
-		LikeCount    int
-		DislikeCount int
-		IsLoggedIn   bool
-		CurrentUser  *models.User
-	}{
+
+	// Get user comments
+	comments, err := database.GetCommentsByUserID(h.db, profileUser.ID)
+	if err != nil {
+		log.Printf("Error loading comments for user %d: %v", profileUser.ID, err)
+		http.Error(w, "Error loading comments", http.StatusInternalServerError)
+		return
+	}
+
+	// Get user statistics
+	stats, err := h.getUserStats(profileUser.ID)
+	if err != nil {
+		log.Printf("Error loading stats for user %d: %v", profileUser.ID, err)
+		http.Error(w, "Error loading statistics", http.StatusInternalServerError)
+		return
+	}
+
+	tab := r.URL.Query().Get("tab")
+	if tab == "" {
+		tab = "posts" // по умолчанию показываем посты
+	}
+
+	data := ProfileData{
 		User:         user,
+		ProfileUser:  profileUser,
 		Posts:        posts,
+		Comments:     comments,
+		UserStats:    stats,
+		IsOwnProfile: user != nil && user.ID == profileUser.ID,
+		ActiveTab:    tab,
+		IsLoggedIn:   user != nil,
+	}
+
+	// Parse template and handle parse errors explicitly (чтобы увидеть причину)
+	tmpl, err := template.New("profile").Funcs(utils.TemplateFuncs()).ParseFiles("templates/view.html")
+	if err != nil {
+		log.Printf("Error parsing template templates/view.html: %v", err)
+		return
+	}
+
+	// Execute and log execution error if any (пока для отладки возвращаем текст ошибки)
+	if err := tmpl.Execute(w, data); err != nil {
+		log.Printf("Error executing template templates/view.html: %v", err)
+		return
+	}
+}
+
+// getUserStats вычисляет статистику пользователя
+func (h *Handler) getUserStats(userID int) (UserStats, error) {
+	var stats UserStats
+
+	// Количество постов
+	postCount, err := database.GetUserPostCount(h.db, userID)
+	if err != nil {
+		return stats, err
+	}
+
+	// Количество комментариев
+	commentCount, err := database.GetUserCommentCount(h.db, userID)
+	if err != nil {
+		return stats, err
+	}
+
+	// Количество лайков
+	likeCount, err := database.GetUserLikeCount(h.db, userID)
+	if err != nil {
+		return stats, err
+	}
+
+	// Количество дизлайков
+	dislikeCount, err := database.GetUserDislikeCount(h.db, userID)
+	if err != nil {
+		return stats, err
+	}
+
+	// Дата регистрации пользователя
+	user, err := database.GetUserByID(h.db, userID)
+	if err != nil {
+		return stats, err
+	}
+
+	stats = UserStats{
 		PostCount:    postCount,
 		CommentCount: commentCount,
 		LikeCount:    likeCount,
 		DislikeCount: dislikeCount,
-		IsLoggedIn:   isLoggedIn,
-		CurrentUser:  currentUser,
+		JoinedAt:     user.CreatedAt.Format("January 2006"),
 	}
-	tmpl := template.Must(template.New("profile").Funcs(utils.TemplateFuncs()).ParseFiles("templates/profile.html"))
-	if err := tmpl.Execute(w, data); err != nil {
-		http.Error(w, "Failed to render template", http.StatusInternalServerError)
-	}
+
+	return stats, nil
 }

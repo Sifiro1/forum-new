@@ -18,16 +18,24 @@
             </div>
         </nav>
     </header>
+
     <main>
         <div class="container">
             <div class="form-container">
-                {{if .Error}}
-                    <div class="flash-message error">{{.Error}}</div>
-                {{end}}
-                {{if .Success}}
-                    <div class="flash-message success">{{.Success}}</div>
-                {{end}}
                 <h2>Login</h2>
+                
+                {{if .Success}}
+                    <div class="alert alert-success">
+                        Registration successful! You can now log in.
+                    </div>
+                {{end}}
+                
+                {{if .Error}}
+                    <div class="alert alert-error">
+                        {{.Error}}
+                    </div>
+                {{end}}
+                
                 <form method="POST" action="/login">
                     <div class="form-group">
                         <label for="email">Email:</label>
