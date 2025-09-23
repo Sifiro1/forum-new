@@ -13,7 +13,7 @@
                 <h1><a href="/">Forum</a></h1>
                 <div class="nav-links">
                     {{if .IsLoggedIn}}
-                        <a href="/create-post">Create Post</a>
+                        <a href="/create">Create Post</a>
                         <a href="/my-posts">My Posts</a>
                         <a href="/liked-posts">Liked Posts</a>
                         <span class="username">{{.User.Username}}</span>
@@ -26,18 +26,16 @@
             </div>
         </nav>
     </header>
-
     <main>
         <div class="container">
             <div class="sidebar">
                 <h3>Categories</h3>
                 <ul class="category-list">
                     {{range .Categories}}
-                        <li><a href="/filter?category={{.ID}}">{{.Name}}</a></li>
+                        <li><a href="/filter?category_id={{.ID}}">{{.Name}}</a></li>
                     {{end}}
                 </ul>
             </div>
-
             <div class="content">
                 <div class="posts">
                     {{range .Posts}}
@@ -46,11 +44,11 @@
                                 <h2><a href="/post/{{.ID}}">{{.Title}}</a></h2>
                                 <div class="post-meta">
                                     <span>by {{.Username}}</span>
-                                    <span>{{.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                                    <span>{{timeAgo .CreatedAt}}</span>
                                 </div>
                             </div>
                             <div class="post-content">
-                                <p>{{.Content}}</p>
+                                <p>{{truncate .Content 200}}</p>
                             </div>
                             <div class="post-categories">
                                 {{range .Categories}}
@@ -59,11 +57,11 @@
                             </div>
                             <div class="post-actions">
                                 {{if $.IsLoggedIn}}
-                                    <form method="POST" action="/like-post" style="display: inline;">
+                                    <form method="POST" action="/like" style="display: inline;">
                                         <input type="hidden" name="post_id" value="{{.ID}}">
                                         <button type="submit" class="like-btn">👍 {{.Likes}}</button>
                                     </form>
-                                    <form method="POST" action="/dislike-post" style="display: inline;">
+                                    <form method="POST" action="/dislike" style="display: inline;">
                                         <input type="hidden" name="post_id" value="{{.ID}}">
                                         <button type="submit" class="dislike-btn">👎 {{.Dislikes}}</button>
                                     </form>

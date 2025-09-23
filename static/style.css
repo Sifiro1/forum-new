@@ -1,343 +1,160 @@
-/* Flash messages */
-.flash-message {
-    max-width: 500px;
-    margin: 1rem auto;
-    padding: 1rem;
-    border-radius: 6px;
-    font-size: 1rem;
-    text-align: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-.flash-success {
-    background-color: #d4edda;
-    color: #155724;
-    border: 1px solid #c3e6cb;
-}
-.flash-error {
-    background-color: #f8d7da;
-    color: #721c24;
-    border: 1px solid #f5c6cb;
-}
-
-/* Reset and base styles */
-* {
+body {
+    font-family: Arial, sans-serif;
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
-}
-
-:root {
-    --primary-color: #007bff;
-    --secondary-color: #6c757d;
-    --success-color: #28a745;
-    --danger-color: #dc3545;
-    --warning-color: #ffc107;
-    --info-color: #17a2b8;
-    --light-color: #f8f9fa;
-    --dark-color: #343a40;
-    --border-color: #dee2e6;
-    --text-muted: #6c757d;
-}
-
-body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    line-height: 1.6;
-    color: #333;
-    background-color: #f5f5f5;
-}
-
-/* Header and Navigation */
-header {
-    background-color: #2c3e50;
-    color: white;
-    padding: 1rem 0;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .nav-container {
-    max-width: 1200px;
-    margin: 0 auto;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 0 2rem;
+    padding: 10px 20px;
+    background-color: #f8f8f8;
+    border-bottom: 1px solid #ddd;
 }
 
-.nav-container h1 a {
-    color: white;
+.nav-links a, .nav-links span {
+    margin-left: 15px;
     text-decoration: none;
-    font-size: 1.8rem;
-}
-
-.nav-links {
-    display: flex;
-    gap: 1rem;
-}
-
-.nav-links a {
-    color: white;
-    text-decoration: none;
-    padding: 0.5rem 1rem;
-    border-radius: 4px;
-    transition: background-color 0.3s;
-}
-
-.nav-links a:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-}
-
-.nav-links .username {
-    color: #ffd700;
-    font-weight: bold;
-    padding: 0.5rem 1rem;
-    background-color: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-}
-
-/* Main layout */
-main {
-    max-width: 1200px;
-    margin: 2rem auto;
-    padding: 0 2rem;
+    color: #333;
 }
 
 .container {
-    display: grid;
-    grid-template-columns: 250px 1fr;
-    gap: 2rem;
+    max-width: 800px;
+    margin: 20px auto;
+    padding: 0 20px;
 }
 
-/* Sidebar */
-.sidebar {
-    background: white;
-    padding: 1.5rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    height: fit-content;
-}
-
-.sidebar h3 {
-    margin-bottom: 1rem;
-    color: #2c3e50;
-    border-bottom: 2px solid #3498db;
-    padding-bottom: 0.5rem;
-}
-
-.category-list {
-    list-style: none;
-}
-
-.category-list li {
-    margin-bottom: 0.5rem;
-}
-
-.category-list a {
-    color: #3498db;
-    text-decoration: none;
-    padding: 0.5rem;
-    display: block;
-    border-radius: 4px;
-    transition: background-color 0.3s;
-}
-
-.category-list a:hover {
-    background-color: #f8f9fa;
-}
-
-/* Content area */
-.content {
-    background: white;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-/* Posts */
-.posts {
-    padding: 0;
-}
-
-.post {
-    padding: 1.5rem;
-    border-bottom: 1px solid #e9ecef;
-}
-
-.post:last-child {
-    border-bottom: none;
-}
-
-.post-header {
-    margin-bottom: 1rem;
-}
-
-.post-header h2 {
-    color: #2c3e50;
-    margin-bottom: 0.5rem;
-    font-size: 1.4rem;
-}
-
-.post-meta {
-    color: #6c757d;
-    font-size: 0.9rem;
-}
-
-.post-meta span {
-    margin-right: 1rem;
-}
-
-.post-content {
-    margin: 1rem 0;
-    line-height: 1.7;
-}
-
-.post-categories {
-    margin: 1rem 0;
-}
-
-.category-tag {
-    background-color: #e9ecef;
-    color: #495057;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    margin-right: 0.5rem;
-    display: inline-block;
-}
-
-.post-actions {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-}
-
-.like-btn, .dislike-btn {
-    background: none;
-    border: 1px solid #dee2e6;
-    padding: 0.5rem 1rem;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.3s;
-    font-size: 0.9rem;
-}
-
-.like-btn:hover {
-    background-color: #d4edda;
-    border-color: #28a745;
-}
-
-.dislike-btn:hover {
-    background-color: #f8d7da;
-    border-color: #dc3545;
-}
-
-.like-count, .dislike-count {
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
-    color: #6c757d;
-}
-
-/* Forms */
 .form-container {
-    max-width: 500px;
-    margin: 2rem auto;
-    background: white;
-    padding: 2rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.form-container h2 {
-    text-align: center;
-    margin-bottom: 1.5rem;
-    color: #2c3e50;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
 }
 
 .form-group {
-    margin-bottom: 1rem;
+    margin-bottom: 15px;
 }
 
 .form-group label {
     display: block;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-    color: #495057;
+    margin-bottom: 5px;
 }
 
-.form-group input,
-.form-group textarea {
+.form-group input, .form-group textarea {
     width: 100%;
-    padding: 0.75rem;
-    border: 1px solid #ced4da;
+    padding: 8px;
+    border: 1px solid #ddd;
     border-radius: 4px;
-    font-size: 1rem;
-    transition: border-color 0.3s;
-}
-
-.form-group input:focus,
-.form-group textarea:focus {
-    outline: none;
-    border-color: #3498db;
-    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
 }
 
 .checkbox-group {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .checkbox-label {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    cursor: pointer;
+    gap: 5px;
 }
-
-.checkbox-label input[type="checkbox"] {
-    width: auto;
-}
-
 
 .submit-btn {
-    width: 100%;
-    background: linear-gradient(90deg, #3498db 0%, #6c63ff 100%);
+    background-color: #007bff;
     color: white;
-    padding: 0.75rem;
+    padding: 10px 20px;
     border: none;
-    border-radius: 25px;
-    font-size: 1.1rem;
-    font-weight: 500;
+    border-radius: 4px;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(52,152,219,0.08);
-    transition: background 0.3s, box-shadow 0.3s;
 }
 
 .submit-btn:hover {
-    background: linear-gradient(90deg, #6c63ff 0%, #3498db 100%);
-    box-shadow: 0 4px 16px rgba(52,152,219,0.15);
+    background-color: #0056b3;
 }
 
-/* Responsive design */
-@media (max-width: 768px) {
-    .container {
-        grid-template-columns: 1fr;
-    }
-    
-    .nav-container {
-        flex-direction: column;
-        gap: 1rem;
-        text-align: center;
-    }
-    
-    .nav-links {
-        flex-wrap: wrap;
-        justify-content: center;
-    }
-    
-    main {
-        padding: 0 1rem;
-    }
-    
-    .checkbox-group {
-        grid-template-columns: 1fr;
-    }
+.flash-message {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 4px;
+}
+
+.flash-message.error {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.flash-message.success {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.post {
+    background-color: #fff;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 5px;
+    box-shadow: 0 0 5px rgba(0,0,0,0.1);
+}
+
+.post-header {
+    margin-bottom: 10px;
+}
+
+.post-meta {
+    color: #666;
+    font-size: 0.9em;
+}
+
+.post-categories {
+    margin: 10px 0;
+}
+
+.category-tag {
+    background-color: #e9ecef;
+    padding: 5px 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    font-size: 0.9em;
+}
+
+.post-actions, .comment-actions {
+    margin-top: 10px;
+}
+
+.like-btn, .dislike-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin-right: 10px;
+}
+
+.comment-form {
+    margin: 20px 0;
+}
+
+.comment {
+    background-color: #f9f9f9;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 3px;
+}
+
+.comment-header {
+    color: #666;
+    font-size: 0.9em;
+    margin-bottom: 5px;
+}
+
+.filter-section {
+    margin-bottom: 20px;
+}
+
+.category-links a {
+    margin-right: 10px;
+    text-decoration: none;
+    color: #007bff;
+}
+
+.category-links a:hover {
+    text-decoration: underline;
 }

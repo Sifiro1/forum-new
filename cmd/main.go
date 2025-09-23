@@ -2,15 +2,14 @@ package main
 
 import (
 	"context"
+	"forum/internal/database"
+	"forum/internal/handlers"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-
-	"forum/internal/database"
-	"forum/internal/handlers"
 )
 
 func main() {
@@ -33,7 +32,7 @@ func main() {
 	handler := handlers.NewHandler(db)
 
 	// Serve static files
-	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static/"))))
+	http.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 
 	// Set up route handlers
 	http.HandleFunc("/", handler.HomeHandler)
@@ -57,7 +56,6 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: nil, // Use default ServeMux
@@ -78,14 +76,10 @@ func main() {
 	<-quit
 	log.Println("Shutting down server...")
 
-	// The context is used to inform the server it has 5 seconds to finish
-	// the request it is currently handling
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Fatal("Server forced to shutdown: ", err)
 	}
-
 	log.Println("Server exiting")
 }
