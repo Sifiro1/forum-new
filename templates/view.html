@@ -1,63 +1,101 @@
-{{define "profile"}}
+{{define "view"}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{{.ProfileUser.Username}} - Profile</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{if .Title}}{{.Title}} - {{end}}Go Forum</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header>
-    <nav>
+    <!-- Language Notice -->
+    <div class="language-notice">
+        <p>✨ This interface is displayed in English for better user experience</p>
+    </div>
+    
+    <!-- Header -->
+    <header>
         <div class="nav-container">
-            <h1><a href="/">Forum</a></h1>
-            <div class="nav-links">
+            <a href="/" class="nav-brand">Go Forum</a>
+            <nav class="nav-links">
                 {{if .User}}
-                    <a href="/post/create">Create Post</a>
-                    <a href="/filter/my-posts">My Posts</a>
-                    <a href="/filter/liked-posts">Liked Posts</a>
+                    <a href="/create-post">Create Post</a>
+                    <a href="/my-posts">My Posts</a>
+                    <a href="/liked-posts">Liked Posts</a>
+                {{end}}
+            </nav>
+            <div class="user-menu">
+                {{if .User}}
+                    <span class="username">{{.User.Username}}</span>
+                    <a href="/logout" class="btn-logout">Logout</a>
                 {{else}}
-                    <a href="/login">Login</a>
-                    <a href="/register">Register</a>
+                    <a href="/login" class="btn btn-secondary">Login</a>
+                    <a href="/register" class="btn btn-primary">Register</a>
                 {{end}}
             </div>
-
-            {{if .User}}
-            <div class="user-menu">
-                <span class="username">{{.User.Username}}</span>
-                <a href="/logout" class="logout">Logout</a>
-            </div>
-            {{end}}
         </div>
-    </nav>
-</header>
+    </header>
 
-<main>
-    <div class="profile-container">
-        <!-- тут больше не показываем bob -->
-    </div>
+    <!-- Main Content -->
+    <main>
+        {{if .ShowSidebar}}
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                {{if .SidebarTitle}}
+                    <h3>{{.SidebarTitle}}</h3>
+                {{else}}
+                    <h3>Navigation</h3>
+                {{end}}
+                {{if .SidebarContent}}
+                    {{.SidebarContent}}
+                {{else}}
+                    <ul class="category-list">
+                        <li><a href="/">Home</a></li>
+                        {{if .User}}
+                            <li><a href="/create-post">Create Post</a></li>
+                            <li><a href="/my-posts">My Posts</a></li>
+                            <li><a href="/liked-posts">Liked Posts</a></li>
+                        {{end}}
+                    </ul>
+                {{end}}
+            </aside>
+        {{end}}
 
-    <style>
-    .nav-container {
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-    }
-    .nav-links a {
-        margin-right:15px;
-    }
-    .user-menu {
-        display:flex;
-        align-items:center;
-        gap:10px;
-        font-weight:600;
-    }
-    .logout {
-        color:#f00;
-    }
-    </style>
-</main>
+        <!-- Content Area -->
+        <section class="content{{if not .ShowSidebar}} content-full-width{{end}}">
+            {{if .PageTitle}}
+                <!-- Page Header -->
+                <div class="page-header">
+                    <h1 class="page-title">{{.PageTitle}}</h1>
+                    {{if .PageSubtitle}}
+                        <p class="page-subtitle">{{.PageSubtitle}}</p>
+                    {{end}}
+                </div>
+            {{end}}
+
+            <!-- Flash Messages -->
+            {{if .Flash}}
+                <div class="notification notification-{{.FlashClass}}">
+                    <span class="notification-content">{{.Flash}}</span>
+                </div>
+            {{end}}
+
+            <!-- Main Content -->
+            {{if .Content}}
+                {{.Content}}
+            {{else}}
+                <div class="post-card">
+                    <div class="empty-state">
+                        <h3>Welcome to Go Forum</h3>
+                        <p>This is a general view template that can be customized for different pages.</p>
+                        <a href="/" class="btn btn-primary">Go to Home</a>
+                    </div>
+                </div>
+            {{end}}
+        </section>
+    </main>
+
+    <script src="/static/notifications.js"></script>
 </body>
 </html>
 {{end}}

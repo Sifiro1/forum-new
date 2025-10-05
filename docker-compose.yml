@@ -1,0 +1,30 @@
+# version: '3.8'
+
+services:
+  forum:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: forum-app
+    ports:
+      - "8080:8080"
+    volumes:
+      # Монтируем локальную директорию для сохранения существующей базы данных
+      - ./data:/app/data
+    environment:
+      # Можно добавить переменные окружения при необходимости
+      - ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - forum-network
+
+# Определяем сеть
+networks:
+  forum-network:
+    driver: bridge

@@ -13,15 +13,16 @@ type User struct {
 
 // Post represents a forum post
 type Post struct {
-	ID         int       `json:"id"`
-	UserID     int       `json:"user_id"`
-	Username   string    `json:"username"`
-	Title      string    `json:"title"`
-	Content    string    `json:"content"`
-	Categories []string  `json:"categories"`
-	Likes      int       `json:"likes"`
-	Dislikes   int       `json:"dislikes"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID           int       `json:"id"`
+	UserID       int       `json:"user_id"`
+	Username     string    `json:"username"`
+	Title        string    `json:"title"`
+	Content      string    `json:"content"`
+	Categories   []string  `json:"categories"`
+	Likes        int       `json:"likes"`
+	Dislikes     int       `json:"dislikes"`
+	CommentCount int       `json:"comment_count"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 // Comment represents a comment on a post

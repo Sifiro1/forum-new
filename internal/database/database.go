@@ -7,6 +7,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -21,14 +23,22 @@ func InitDB() (*sql.DB, error) {
 
 	// Open database connection
 	dbPath := filepath.Join(dataDir, "forum.db")
-	db, err := sql.Open("sqlite3", dbPath)
+	// Enable foreign key constraints via connection string
+	db, err := sql.Open("sqlite3", dbPath+"?_foreign_keys=on")
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %v", err)
 	}
 
+	log.Printf("Using database file: %s", dbPath)
+
 	// Test connection
 	if err := db.Ping(); err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %v", err)
+	}
+
+	// Enable foreign key constraints for this connection
+	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
+		return nil, fmt.Errorf("failed to enable foreign keys: %v", err)
 	}
 
 	return db, nil
@@ -46,6 +56,8 @@ func RunMigrations(db *sql.DB) error {
 		createCommentLikesTable,
 		createSessionsTable,
 		insertDefaultCategories,
+		updatePostLikesWithCascade,
+		updateCommentLikesWithCascade,
 	}
 
 	for _, migration := range migrations {
@@ -128,7 +140,7 @@ CREATE TABLE IF NOT EXISTS comment_likes (
     comment_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
     is_like BOOLEAN NOT NULL,
- me   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(comment_id, user_id),
     FOREIGN KEY (comment_id) REFERENCES comments (id),
     FOREIGN KEY (user_id) REFERENCES users (id)
@@ -206,6 +218,32 @@ func GetPostsByUserID(db *sql.DB, userID int) ([]models.Post, error) {
 		if err != nil {
 			return nil, err
 		}
+
+		// Load categories for this post
+		categories, err := GetCategoriesForPost(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get categories for post %d: %v", post.ID, err)
+		} else {
+			post.Categories = categories
+		}
+
+		// Load likes and dislikes count
+		likeCount, dislikeCount, err := GetPostLikesDislikesCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get likes/dislikes for post %d: %v", post.ID, err)
+		} else {
+			post.Likes = likeCount
+			post.Dislikes = dislikeCount
+		}
+
+		// Load comment count
+		commentCount, err := GetCommentCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get comment count for post %d: %v", post.ID, err)
+		} else {
+			post.CommentCount = commentCount
+		}
+
 		posts = append(posts, post)
 	}
 
@@ -326,3 +364,541 @@ func GetPostByID(db *sql.DB, postID int) (*models.Post, error) {
 
 	return &post, nil
 }
+
+func GetLikedPosts(db *sql.DB, userID int) ([]models.Post, error) {
+	rows, err := db.Query(`
+        SELECT p.id, p.title, p.content, p.user_id, u.username, p.created_at
+        FROM posts p
+        JOIN users u ON p.user_id = u.id
+        JOIN post_likes l ON p.id = l.post_id
+        WHERE l.user_id = ? AND l.is_like = 1
+        ORDER BY p.created_at DESC
+    `, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var post models.Post
+		if err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.UserID, &post.Username, &post.CreatedAt); err != nil {
+			return nil, err
+		}
+
+		// Load categories for this post
+		categories, err := GetCategoriesForPost(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get categories for post %d: %v", post.ID, err)
+		} else {
+			post.Categories = categories
+		}
+
+		// Load likes and dislikes count
+		likeCount, dislikeCount, err := GetPostLikesDislikesCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get likes/dislikes for post %d: %v", post.ID, err)
+		} else {
+			post.Likes = likeCount
+			post.Dislikes = dislikeCount
+		}
+
+		// Load comment count
+		commentCount, err := GetCommentCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get comment count for post %d: %v", post.ID, err)
+		} else {
+			post.CommentCount = commentCount
+		}
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+// GetPostsByUserIDAndCategories retrieves posts by user ID filtered by categories
+func GetPostsByUserIDAndCategories(db *sql.DB, userID int, categoryIDs []int) ([]models.Post, error) {
+	if len(categoryIDs) == 0 {
+		return GetPostsByUserID(db, userID)
+	}
+
+	// Create placeholders for the IN clause
+	placeholders := strings.Repeat("?,", len(categoryIDs)-1) + "?"
+
+	query := fmt.Sprintf(`
+		SELECT DISTINCT p.id, p.user_id, p.title, p.content, p.created_at, u.username
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		JOIN post_categories pc ON p.id = pc.post_id
+		WHERE p.user_id = ? AND pc.category_id IN (%s)
+		ORDER BY p.created_at DESC
+	`, placeholders)
+
+	// Prepare arguments: userID first, then category IDs
+	args := make([]interface{}, 1+len(categoryIDs))
+	args[0] = userID
+	for i, catID := range categoryIDs {
+		args[i+1] = catID
+	}
+
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var post models.Post
+		err := rows.Scan(&post.ID, &post.UserID, &post.Title, &post.Content, &post.CreatedAt, &post.Username)
+		if err != nil {
+			return nil, err
+		}
+
+		// Load categories for this post
+		categories, err := GetCategoriesForPost(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get categories for post %d: %v", post.ID, err)
+		} else {
+			post.Categories = categories
+		}
+
+		// Load likes and dislikes count
+		likeCount, dislikeCount, err := GetPostLikesDislikesCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get likes/dislikes for post %d: %v", post.ID, err)
+		} else {
+			post.Likes = likeCount
+			post.Dislikes = dislikeCount
+		}
+
+		// Load comment count
+		commentCount, err := GetCommentCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get comment count for post %d: %v", post.ID, err)
+		} else {
+			post.CommentCount = commentCount
+		}
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+// GetLikedPostsByCategories retrieves liked posts filtered by categories
+func GetLikedPostsByCategories(db *sql.DB, userID int, categoryIDs []int) ([]models.Post, error) {
+	if len(categoryIDs) == 0 {
+		return GetLikedPosts(db, userID)
+	}
+
+	// Create placeholders for the IN clause
+	placeholders := strings.Repeat("?,", len(categoryIDs)-1) + "?"
+
+	query := fmt.Sprintf(`
+		SELECT DISTINCT p.id, p.title, p.content, p.user_id, u.username, p.created_at
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		JOIN post_likes l ON p.id = l.post_id
+		JOIN post_categories pc ON p.id = pc.post_id
+		WHERE l.user_id = ? AND l.is_like = 1 AND pc.category_id IN (%s)
+		ORDER BY p.created_at DESC
+	`, placeholders)
+
+	// Prepare arguments: userID first, then category IDs
+	args := make([]interface{}, 1+len(categoryIDs))
+	args[0] = userID
+	for i, catID := range categoryIDs {
+		args[i+1] = catID
+	}
+
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var post models.Post
+		if err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.UserID, &post.Username, &post.CreatedAt); err != nil {
+			return nil, err
+		}
+
+		// Load categories for this post
+		categories, err := GetCategoriesForPost(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get categories for post %d: %v", post.ID, err)
+		} else {
+			post.Categories = categories
+		}
+
+		// Load likes and dislikes count
+		likeCount, dislikeCount, err := GetPostLikesDislikesCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get likes/dislikes for post %d: %v", post.ID, err)
+		} else {
+			post.Likes = likeCount
+			post.Dislikes = dislikeCount
+		}
+
+		// Load comment count
+		commentCount, err := GetCommentCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get comment count for post %d: %v", post.ID, err)
+		} else {
+			post.CommentCount = commentCount
+		}
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+func GetAllPosts(db *sql.DB) ([]models.Post, error) {
+	query := `
+		SELECT p.id, p.user_id, p.title, p.content, p.created_at, u.username
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		ORDER BY p.created_at DESC
+	`
+
+	rows, err := db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var post models.Post
+		err := rows.Scan(&post.ID, &post.UserID, &post.Title, &post.Content, &post.CreatedAt, &post.Username)
+		if err != nil {
+			return nil, err
+		}
+
+		// Load categories for this post
+		categories, err := GetCategoriesForPost(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get categories for post %d: %v", post.ID, err)
+		} else {
+			post.Categories = categories
+		}
+
+		// Load likes and dislikes count
+		likeCount, dislikeCount, err := GetPostLikesDislikesCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get likes/dislikes for post %d: %v", post.ID, err)
+		} else {
+			post.Likes = likeCount
+			post.Dislikes = dislikeCount
+		}
+
+		// Load comment count
+		commentCount, err := GetCommentCount(db, post.ID)
+		if err != nil {
+			log.Printf("Failed to get comment count for post %d: %v", post.ID, err)
+		} else {
+			post.CommentCount = commentCount
+		}
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+// GetPostsByCategory возвращает посты, связанные с категорией через post_categories
+func GetPostsByCategory(db *sql.DB, categoryID int) ([]models.Post, error) {
+	query := `
+		SELECT p.id, p.user_id, p.title, p.content, p.created_at, u.username
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		JOIN post_categories pc ON p.id = pc.post_id
+		WHERE pc.category_id = ?
+		ORDER BY p.created_at DESC
+	`
+
+	rows, err := db.Query(query, categoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var post models.Post
+		if err := rows.Scan(&post.ID, &post.UserID, &post.Title, &post.Content, &post.CreatedAt, &post.Username); err != nil {
+			return nil, err
+		}
+
+		// Load categories for this post
+		post.Categories, _ = GetPostCategories(db, post.ID)
+
+		// Load likes and dislikes count
+		post.Likes, post.Dislikes, _ = GetPostLikesCount(db, post.ID)
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+// GetPostsByCategories возвращает посты, связанные с любой из указанных категорий
+func GetPostsByCategories(db *sql.DB, categoryIDs []int) ([]models.Post, error) {
+	if len(categoryIDs) == 0 {
+		return []models.Post{}, nil
+	}
+
+	// Build IN clause for multiple category IDs
+	placeholders := make([]string, len(categoryIDs))
+	args := make([]interface{}, len(categoryIDs))
+	for i, id := range categoryIDs {
+		placeholders[i] = "?"
+		args[i] = id
+	}
+
+	query := fmt.Sprintf(`
+		SELECT DISTINCT p.id, p.user_id, p.title, p.content, p.created_at, u.username
+		FROM posts p
+		JOIN users u ON p.user_id = u.id
+		JOIN post_categories pc ON p.id = pc.post_id
+		WHERE pc.category_id IN (%s)
+		ORDER BY p.created_at DESC
+	`, strings.Join(placeholders, ","))
+
+	rows, err := db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []models.Post
+	for rows.Next() {
+		var post models.Post
+		if err := rows.Scan(&post.ID, &post.UserID, &post.Title, &post.Content, &post.CreatedAt, &post.Username); err != nil {
+			return nil, err
+		}
+
+		// Load categories for this post
+		post.Categories, _ = GetPostCategories(db, post.ID)
+
+		// Load likes and dislikes count
+		post.Likes, post.Dislikes, _ = GetPostLikesCount(db, post.ID)
+
+		posts = append(posts, post)
+	}
+
+	return posts, nil
+}
+
+func GetAllCategories(db *sql.DB) ([]models.Category, error) {
+	rows, err := db.Query("SELECT id, name FROM categories ORDER BY id ASC")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var categories []models.Category
+	for rows.Next() {
+		var c models.Category
+		if err := rows.Scan(&c.ID, &c.Name); err != nil {
+			return nil, err
+		}
+		categories = append(categories, c)
+	}
+
+	return categories, nil
+}
+
+// GetPostCategories returns category names for a specific post
+func GetPostCategories(db *sql.DB, postID int) ([]string, error) {
+	query := `
+		SELECT c.name 
+		FROM categories c
+		JOIN post_categories pc ON c.id = pc.category_id
+		WHERE pc.post_id = ?
+	`
+
+	rows, err := db.Query(query, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var categories []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		categories = append(categories, name)
+	}
+
+	return categories, nil
+}
+
+// GetPostLikesCount returns the count of likes and dislikes for a post
+func GetPostLikesCount(db *sql.DB, postID int) (int, int, error) {
+	var likes, dislikes int
+
+	// Count likes
+	err := db.QueryRow("SELECT COUNT(*) FROM post_likes WHERE post_id = ? AND is_like = 1", postID).Scan(&likes)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	// Count dislikes
+	err = db.QueryRow("SELECT COUNT(*) FROM post_likes WHERE post_id = ? AND is_like = 0", postID).Scan(&dislikes)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	return likes, dislikes, nil
+}
+
+// GetPostLikesDislikesCount is an alias for GetPostLikesCount for consistency
+func GetPostLikesDislikesCount(db *sql.DB, postID int) (int, int, error) {
+	return GetPostLikesCount(db, postID)
+}
+
+// GetCategoriesForPost returns the category names for a specific post
+func GetCategoriesForPost(db *sql.DB, postID int) ([]string, error) {
+	rows, err := db.Query(`
+		SELECT c.name 
+		FROM categories c 
+		JOIN post_categories pc ON c.id = pc.category_id 
+		WHERE pc.post_id = ?
+	`, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var categories []string
+	for rows.Next() {
+		var categoryName string
+		if err := rows.Scan(&categoryName); err != nil {
+			return nil, err
+		}
+		categories = append(categories, categoryName)
+	}
+
+	return categories, nil
+}
+
+// GetCommentCount returns the number of comments for a specific post
+func GetCommentCount(db *sql.DB, postID int) (int, error) {
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM comments WHERE post_id = ?", postID).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// GetUserSessions возвращает все активные сессии пользователя
+func GetUserSessions(db *sql.DB, userID int) ([]struct {
+	ID        string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}, error) {
+	query := "SELECT id, created_at, expires_at FROM sessions WHERE user_id = ? AND datetime(expires_at) > datetime('now') ORDER BY created_at DESC"
+
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var sessions []struct {
+		ID        string
+		CreatedAt time.Time
+		ExpiresAt time.Time
+	}
+
+	for rows.Next() {
+		var session struct {
+			ID        string
+			CreatedAt time.Time
+			ExpiresAt time.Time
+		}
+		var createdAtStr, expiresAtStr string
+
+		err := rows.Scan(&session.ID, &createdAtStr, &expiresAtStr)
+		if err != nil {
+			return nil, err
+		}
+
+		// Парсим даты
+		session.CreatedAt, _ = time.Parse("2006-01-02 15:04:05", createdAtStr)
+		session.ExpiresAt, _ = time.Parse("2006-01-02 15:04:05", expiresAtStr)
+
+		sessions = append(sessions, session)
+	}
+
+	return sessions, nil
+}
+
+// TerminateUserSession завершает конкретную сессию пользователя
+func TerminateUserSession(db *sql.DB, sessionID string, userID int) error {
+	_, err := db.Exec("DELETE FROM sessions WHERE id = ? AND user_id = ?", sessionID, userID)
+	return err
+}
+
+// TerminateAllOtherSessions завершает все сессии пользователя кроме текущей
+func TerminateAllOtherSessions(db *sql.DB, currentSessionID string, userID int) error {
+	_, err := db.Exec("DELETE FROM sessions WHERE user_id = ? AND id != ?", userID, currentSessionID)
+	return err
+}
+
+// Миграции для добавления CASCADE DELETE
+const updatePostLikesWithCascade = `
+-- Пересоздаем таблицу post_likes с CASCADE DELETE
+DROP TABLE IF EXISTS post_likes_temp;
+CREATE TABLE post_likes_temp (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    is_like BOOLEAN NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(post_id, user_id),
+    FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+-- Копируем данные из старой таблицы
+INSERT OR IGNORE INTO post_likes_temp (id, post_id, user_id, is_like, created_at)
+SELECT id, post_id, user_id, is_like, created_at FROM post_likes 
+WHERE post_id IN (SELECT id FROM posts) AND user_id IN (SELECT id FROM users);
+
+-- Заменяем таблицы
+DROP TABLE post_likes;
+ALTER TABLE post_likes_temp RENAME TO post_likes;
+`
+
+const updateCommentLikesWithCascade = `
+-- Пересоздаем таблицу comment_likes с CASCADE DELETE
+DROP TABLE IF EXISTS comment_likes_temp;
+CREATE TABLE comment_likes_temp (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    comment_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    is_like BOOLEAN NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(comment_id, user_id),
+    FOREIGN KEY (comment_id) REFERENCES comments (id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+-- Копируем данные из старой таблицы
+INSERT OR IGNORE INTO comment_likes_temp (id, comment_id, user_id, is_like, created_at)
+SELECT id, comment_id, user_id, is_like, created_at FROM comment_likes 
+WHERE comment_id IN (SELECT id FROM comments) AND user_id IN (SELECT id FROM users);
+
+-- Заменяем таблицы
+DROP TABLE comment_likes;
+ALTER TABLE comment_likes_temp RENAME TO comment_likes;
+`

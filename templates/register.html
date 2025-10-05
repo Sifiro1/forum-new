@@ -3,48 +3,103 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Forum</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Register - Go Forum</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <!-- Language Notice -->
+    <div class="language-notice">
+        <p>✨ This interface is displayed in English for better user experience</p>
+    </div>
+    
+    <!-- Header -->
     <header>
-        <nav>
-            <div class="nav-container">
-                <h1><a href="/">Forum</a></h1>
-                <div class="nav-links">
-                    <a href="/login">Login</a>
-                </div>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">Go Forum</a>
+            <nav class="nav-links">
+                <!-- Empty for register page -->
+            </nav>
+            <div class="user-menu">
+                <a href="/login" class="btn btn-secondary">Login</a>
             </div>
-        </nav>
+        </div>
     </header>
 
-    <main>
-        <div class="container">
-            <div class="form-container">
-                {{if .Flash}}
-                <div class="flash-message {{.FlashClass}}">{{.Flash}}</div>
-                {{end}}
-                <h2>Register</h2>
-                <form method="POST" action="/register">
-                    <div class="form-group">
-                        <label for="email">Email:</label>
-                        <input type="email" id="email" name="email" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="username">Username:</label>
-                        <input type="text" id="username" name="username" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="password">Password:</label>
-                        <input type="password" id="password" name="password" required>
-                    </div>
-                    <button type="submit" class="submit-btn">Register</button>
-                </form>
-                <p>Already have an account? <a href="/login">Login here</a></p>
+    <!-- Main Content -->
+    <main class="main-single-column">
+        <div class="form-container">
+            <!-- Language Info -->
+            <div class="language-info">
+                <p>📝 Please note: This project uses English as the main language. We encourage you to write posts and comments in English for better community interaction.</p>
+            </div>
+            
+            <!-- Flash Messages -->
+            {{if .Flash}}
+                <div class="notification notification-{{.FlashClass}}">
+                    <span class="notification-content">{{.Flash}}</span>
+                </div>
+            {{end}}
+            
+            <!-- Form Header -->
+            <div class="form-header">
+                <h2>Create Your Account</h2>
+                <p>Join our community and start sharing your thoughts</p>
+            </div>
+            
+            <!-- Registration Form -->
+            <form method="POST" action="/register" novalidate>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" value="{{.Email}}" placeholder="Enter your email address" required>
+                    {{if .EmailError}}
+                        <div class="field-error">
+                            <span class="field-error-icon"></span>
+                            <span>{{.EmailError | html}}</span>
+                        </div>
+                    {{end}}
+                </div>
+                
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" value="{{.Username}}" placeholder="Choose a unique username" required>
+                    {{if .UsernameError}}
+                        <div class="field-error">
+                            <span class="field-error-icon"></span>
+                            <span>{{.UsernameError}}</span>
+                        </div>
+                    {{end}}
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Create a secure password" required>
+                    {{if .PasswordError}}
+                        <div class="field-error">
+                            <span class="field-error-icon"></span>
+                            <span>{{.PasswordError}}</span>
+                        </div>
+                    {{end}}
+                </div>
+                
+                <button type="submit" class="btn btn-primary button-full-width">
+                    Create Account
+                </button>
+            </form>
+            
+            <!-- Login Link -->
+            <div class="auth-divider">
+                <p class="text-secondary">
+                    Already have an account? 
+                    <a href="/login" class="auth-link">
+                        Sign in here
+                    </a>
+                </p>
             </div>
         </div>
     </main>
+    
+    <script src="/static/notifications.js"></script>
 </body>
 </html>
 {{end}}

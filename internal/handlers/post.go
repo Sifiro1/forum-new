@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"forum/internal/database"
 	"forum/internal/middleware"
 	"forum/internal/models"
@@ -42,7 +43,7 @@ func (h *Handler) PostHandler(w http.ResponseWriter, r *http.Request) {
 	postID, err := strconv.Atoi(postIDStr)
 	if err != nil {
 		log.Printf("Failed to parse post ID '%s': %v", postIDStr, err)
-		http.Error(w, "Invalid post ID", http.StatusBadRequest)
+		h.Handle400(w, r, "Invalid post ID format")
 		return
 	}
 
@@ -52,7 +53,7 @@ func (h *Handler) PostHandler(w http.ResponseWriter, r *http.Request) {
 	post, err := h.getPostByID(postID)
 	if err != nil {
 		log.Printf("Failed to get post by ID %d: %v", postID, err)
-		http.Error(w, "Post not found", http.StatusNotFound)
+		h.renderError404(w, r)
 		return
 	}
 
@@ -62,7 +63,7 @@ func (h *Handler) PostHandler(w http.ResponseWriter, r *http.Request) {
 	comments, err := h.getCommentsByPostID(postID)
 	if err != nil {
 		log.Printf("Failed to get comments for post %d: %v", postID, err)
-		http.Error(w, "Failed to load comments", http.StatusInternalServerError)
+		h.renderError500(w, r, err)
 		return
 	}
 
@@ -79,16 +80,25 @@ func (h *Handler) PostHandler(w http.ResponseWriter, r *http.Request) {
 		log.Printf("No user session found: %v", err)
 	}
 
+	commentError := r.URL.Query().Get("error")
+	if commentError != "" {
+		log.Printf("Found comment error in URL: %s", commentError)
+	}
+
 	data := struct {
-		Post       models.Post
-		Comments   []models.Comment
-		IsLoggedIn bool
-		User       *models.User
+		Post           models.Post
+		Comments       []models.Comment
+		IsLoggedIn     bool
+		User           *models.User
+		CommentError   string
+		CommentContent string
 	}{
-		Post:       *post,
-		Comments:   comments,
-		IsLoggedIn: isLoggedIn,
-		User:       user,
+		Post:           *post,
+		Comments:       comments,
+		IsLoggedIn:     isLoggedIn,
+		User:           user,
+		CommentError:   commentError,
+		CommentContent: "",
 	}
 
 	log.Printf("Preparing to execute template with data: Post.ID=%d, IsLoggedIn=%v", data.Post.ID, data.IsLoggedIn)
@@ -96,12 +106,12 @@ func (h *Handler) PostHandler(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := template.New("post").Funcs(utils.TemplateFuncs()).ParseFiles("templates/post.html")
 	if err != nil {
 		log.Printf("Error parsing template templates/post.html: %v", err)
-		http.Error(w, "Template parsing error", http.StatusInternalServerError)
+		h.renderError500(w, r, fmt.Errorf("failed to parse post template: %v", err))
 		return
 	}
 	if err := tmpl.Execute(w, data); err != nil {
 		log.Printf("Error executing template templates/post.html: %v", err)
-		http.Error(w, "Template execution error", http.StatusInternalServerError)
+		h.renderError500(w, r, fmt.Errorf("failed to execute post template: %v", err))
 		return
 	}
 
@@ -148,24 +158,6 @@ func UpdatePost(db *sql.DB, postID int, title, content string) error {
 	return nil
 }
 
-// DeletePost удаляет пост по его ID
-func DeletePost(db *sql.DB, postID int) error {
-	query := "DELETE FROM posts WHERE id = ?"
-	result, err := db.Exec(query, postID)
-	if err != nil {
-		return err
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if rowsAffected == 0 {
-		return errors.New("no post found to delete")
-	}
-	return nil
-}
-
 func (h *Handler) getCommentsByPostID(postID int) ([]models.Comment, error) {
 	query := `
 		SELECT c.id, c.post_id, c.user_id, u.username, c.content, c.created_at
@@ -188,13 +180,11 @@ func (h *Handler) getCommentsByPostID(postID int) ([]models.Comment, error) {
 		if err != nil {
 			return nil, err
 		}
-
-		// Get likes and dislikes for comments
 		comment.Likes, comment.Dislikes = h.getCommentLikesDislikes(comment.ID)
-
 		comments = append(comments, comment)
 	}
 
+	log.Printf("Loaded %d comments for post %d", len(comments), postID)
 	return comments, nil
 }
 

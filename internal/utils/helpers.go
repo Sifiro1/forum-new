@@ -19,6 +19,16 @@ func TemplateFuncs() template.FuncMap {
 	}
 }
 
+// IsForeignKeyConstraintError checks if an error is a FOREIGN KEY constraint error
+func IsForeignKeyConstraintError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errStr := strings.ToLower(err.Error())
+	return strings.Contains(errStr, "foreign key constraint failed") ||
+		strings.Contains(errStr, "constraint failed")
+}
+
 // formatTime formats time in a readable format
 func formatTime(t time.Time) string {
 	return t.Format("2006-01-02 15:04")
@@ -102,21 +112,18 @@ func ValidatePostData(title, content string) (bool, string) {
 
 // ValidateCommentData validates comment data for validity
 func ValidateCommentData(content string) (bool, string) {
-	// Trim spaces at the beginning and end
 	content = strings.TrimSpace(content)
 
-	// Check for empty strings
 	if content == "" {
 		return false, "Comment content cannot be empty"
 	}
 
-	// Check minimum content length
-	if utf8.RuneCountInString(content) < 1 {
+	runeCount := utf8.RuneCountInString(content)
+	if runeCount < 1 { // Изменили условие на 1 символ
 		return false, "Comment content must contain at least 1 character"
 	}
 
-	// Check maximum content length
-	if utf8.RuneCountInString(content) > 1000 {
+	if runeCount > 1000 {
 		return false, "Comment content cannot exceed 1000 characters"
 	}
 

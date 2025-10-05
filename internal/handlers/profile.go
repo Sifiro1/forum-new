@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"database/sql"
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
@@ -59,7 +60,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	} else if err != nil {
 		log.Printf("Error loading profile user from DB: %v", err)
-		http.Error(w, "Error loading profile", http.StatusInternalServerError)
+		h.renderError500(w, r, fmt.Errorf("failed to load profile user %s: %v", username, err))
 		return
 	}
 
@@ -67,7 +68,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	posts, err := database.GetPostsByUserID(h.db, profileUser.ID)
 	if err != nil {
 		log.Printf("Error loading posts for user %d: %v", profileUser.ID, err)
-		http.Error(w, "Error loading posts", http.StatusInternalServerError)
+		h.renderError500(w, r, fmt.Errorf("failed to load posts for user %d: %v", profileUser.ID, err))
 		return
 	}
 
@@ -75,7 +76,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	comments, err := database.GetCommentsByUserID(h.db, profileUser.ID)
 	if err != nil {
 		log.Printf("Error loading comments for user %d: %v", profileUser.ID, err)
-		http.Error(w, "Error loading comments", http.StatusInternalServerError)
+		h.renderError500(w, r, fmt.Errorf("failed to load comments for user %d: %v", profileUser.ID, err))
 		return
 	}
 
@@ -83,7 +84,7 @@ func (h *Handler) ProfileHandler(w http.ResponseWriter, r *http.Request) {
 	stats, err := h.getUserStats(profileUser.ID)
 	if err != nil {
 		log.Printf("Error loading stats for user %d: %v", profileUser.ID, err)
-		http.Error(w, "Error loading statistics", http.StatusInternalServerError)
+		h.renderError500(w, r, fmt.Errorf("failed to load statistics for user %d: %v", profileUser.ID, err))
 		return
 	}
 

@@ -1,112 +1,303 @@
-{{define "post"}}
+{{ define "post" }}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Post.Title}} - Forum</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{.Post.Title}} - Go Forum</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <!-- Language Notice -->
+    <div class="language-notice">
+        <p>✨ This interface is displayed in English for better user experience</p>
+    </div>
+    
+    <!-- Header -->
     <header>
-        <nav>
-            <div class="nav-container">
-                <h1><a href="/">Forum</a></h1>
-                <div class="nav-links">
-                    {{if .IsLoggedIn}}
-                        <a href="/create-post">Create Post</a>
-                        <a href="/my-posts">My Posts</a>
-                        <a href="/liked-posts">Liked Posts</a>
-                        <span class="username">{{.User.Username}}</span>
-                        <a href="/logout">Logout</a>
-                    {{else}}
-                        <a href="/login">Login</a>
-                        <a href="/register">Register</a>
-                    {{end}}
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main>
-        <div class="container">
-            <div class="post-detail">
-                <div class="post">
-                    <div class="post-header">
-                        <h1>{{.Post.Title}}</h1>
-                        <div class="post-meta">
-                            <span>by {{.Post.Username}}</span>
-                            <span>{{formatTime .Post.CreatedAt}}</span>
-                        </div>
-                    </div>
-                    <div class="post-content">
-                        <p>{{.Post.Content}}</p>
-                    </div>
-                    <div class="post-categories">
-                        {{range .Post.Categories}}
-                            <span class="category-tag">{{.}}</span>
-                        {{end}}
-                    </div>
-                    <div class="post-actions">
-                        {{if .IsLoggedIn}}
-                            <form method="POST" action="/like-post" style="display: inline;">
-                                <input type="hidden" name="post_id" value="{{.Post.ID}}">
-                                <button type="submit" class="like-btn">👍 {{.Post.Likes}}</button>
-                            </form>
-                            <form method="POST" action="/dislike-post" style="display: inline;">
-                                <input type="hidden" name="post_id" value="{{.Post.ID}}">
-                                <button type="submit" class="dislike-btn">👎 {{.Post.Dislikes}}</button>
-                            </form>
-                        {{else}}
-                            <span class="like-count">👍 {{.Post.Likes}}</span>
-                            <span class="dislike-count">👎 {{.Post.Dislikes}}</span>
-                        {{end}}
-                    </div>
-                </div>
-
-                <div class="comments-section">
-                    <h3>Comments</h3>
-                    
-                    {{if .IsLoggedIn}}
-                        <form method="POST" action="/create-comment" class="comment-form">
-                            <input type="hidden" name="post_id" value="{{.Post.ID}}">
-                            <textarea name="content" placeholder="Write a comment..." required></textarea>
-                            <button type="submit">Add Comment</button>
-                        </form>
-                    {{end}}
-
-                    <div class="comments">
-                        {{range .Comments}}
-                            <div class="comment">
-                                <div class="comment-header">
-                                    <span class="comment-author">{{.Username}}</span>
-                                    <span class="comment-date">{{formatTime .CreatedAt}}</span>
-                                </div>
-                                <div class="comment-content">
-                                    <p>{{.Content}}</p>
-                                </div>
-                                <div class="comment-actions">
-                                    {{if $.IsLoggedIn}}
-                                        <form method="POST" action="/like-comment" style="display: inline;">
-                                            <input type="hidden" name="comment_id" value="{{.ID}}">
-                                            <button type="submit" class="like-btn">👍 {{.Likes}}</button>
-                                        </form>
-                                        <form method="POST" action="/dislike-comment" style="display: inline;">
-                                            <input type="hidden" name="comment_id" value="{{.ID}}">
-                                            <button type="submit" class="dislike-btn">👎 {{.Dislikes}}</button>
-                                        </form>
-                                    {{else}}
-                                        <span class="like-count">👍 {{.Likes}}</span>
-                                        <span class="dislike-count">👎 {{.Dislikes}}</span>
-                                    {{end}}
-                                </div>
-                            </div>
-                        {{end}}
-                    </div>
-                </div>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">Go Forum</a>
+            <nav class="nav-links">
+                {{if .IsLoggedIn}}
+                    <a href="/create-post">Create Post</a>
+                    <a href="/my-posts">My Posts</a>
+                    <a href="/liked-posts">Liked Posts</a>
+                {{end}}
+            </nav>
+            <div class="user-menu">
+                {{if .IsLoggedIn}}
+                    <span class="username">{{.User.Username}}</span>
+                    <a href="/logout" class="btn-logout">Logout</a>
+                {{else}}
+                    <a href="/login" class="btn btn-secondary">Login</a>
+                    <a href="/register" class="btn btn-primary">Register</a>
+                {{end}}
             </div>
         </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="single-column">
+        <!-- Post Detail -->
+        <article class="post-card post-card-large">
+            <div class="post-header">
+                <div>
+                    <h1 class="post-title post-title-large">{{.Post.Title}}</h1>
+                    <div class="post-meta">
+                        <span>👤 {{.Post.Username}}</span>
+                        <span>📅 {{formatTime .Post.CreatedAt}}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="post-content post-content-large">
+                <p>{{.Post.Content}}</p>
+            </div>
+            
+            {{if .Post.Categories}}
+                <div class="post-categories">
+                    {{range .Post.Categories}}
+                        <span class="category-tag">{{.}}</span>
+                    {{end}}
+                </div>
+            {{end}}
+            
+            <div class="post-actions">
+                <div class="post-stats">
+                    <div class="stat-item">
+                        <span>👍 {{.Post.Likes}} likes</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>👎 {{.Post.Dislikes}} dislikes</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>💬 {{len .Comments}} comments</span>
+                    </div>
+                </div>
+                
+                {{if .IsLoggedIn}}
+                    <div class="interaction-buttons">
+                        <form method="POST" action="/like-post" class="inline">
+                            <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                            <button type="submit" class="btn-like">
+                                <span>👍</span>
+                                <span>Like</span>
+                            </button>
+                        </form>
+                        <form method="POST" action="/dislike-post" class="inline">
+                            <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                            <button type="submit" class="btn-dislike">
+                                <span>👎</span>
+                                <span>Dislike</span>
+                            </button>
+                        </form>
+                    </div>
+                {{else}}
+                    <p class="login-prompt">
+                        <a href="/login" class="link-blue">Login</a> to interact with this post
+                    </p>
+                {{end}}
+            </div>
+        </article>
+
+        <!-- Comments Section -->
+        <section class="post-card">
+            <div class="comments-header">
+                <h3>Discussion</h3>
+                {{if .IsLoggedIn}}
+                    <span class="comment-section-info">Share your thoughts</span>
+                {{else}}
+                    <span class="login-prompt">
+                        <a href="/login" class="link-blue">Login</a> to join the discussion
+                    </span>
+                {{end}}
+            </div>
+
+            <!-- Comment Form -->
+            {{if .IsLoggedIn}}
+                <form method="POST" action="/create-comment" class="comment-form">
+                    <div class="language-reminder mb-md">
+                        <p>💬 <strong>Discussion Tip:</strong> Please write your comments in English for better community interaction.</p>
+                    </div>
+                    <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                    <div class="form-group comment-form-group">
+                        <label for="comment-content">Add a comment</label>
+                        <textarea id="comment-content" name="content" placeholder="Share your thoughts on this post..." class="comment-textarea" required></textarea>
+                      {{if .CommentError}}
+        <div class="field-error">
+            <span>{{.CommentError}}</span>
+        </div>
+    {{end}}
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        💬 Post Comment
+                    </button>
+                </form>
+            {{end}}
+
+            <!-- Comments List -->
+            <div class="comments">
+                {{if .Comments}}
+                    {{range .Comments}}
+                        <div class="comment">
+                            <div class="comment-meta">
+                                <span>👤 {{.Username}}</span>
+                                <span>📅 {{formatTime .CreatedAt}}</span>
+                            </div>
+                            <div class="comment-content">
+                                <p>{{.Content}}</p>
+                            </div>
+                            <div class="comment-actions">
+                                <div class="comment-stats">
+                                    <div class="stat-item">
+                                        <span>👍 {{.Likes}} likes</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span>👎 {{.Dislikes}} dislikes</span>
+                                    </div>
+                                </div>
+                                
+                                {{if $.IsLoggedIn}}
+                                    <div class="interaction-buttons">
+                                        <button class="btn-like btn-sm" data-comment-id="{{.ID}}" data-action="like-comment">
+                                            <span>👍</span>
+                                            <span>Like</span>
+                                        </button>
+                                        <button class="btn-dislike btn-sm" data-comment-id="{{.ID}}" data-action="dislike-comment">
+                                            <span>👎</span>
+                                            <span>Dislike</span>
+                                        </button>
+                                    </div>
+                                {{else}}
+                                    <p class="login-prompt-small">
+                                        <a href="/login" class="link-blue">Login</a> to interact
+                                    </p>
+                                {{end}}
+                            </div>
+                        </div>
+                    {{end}}
+                {{else}}
+                    <div class="empty-comments">
+                        <h4>No comments yet</h4>
+                        <p>Be the first to share your thoughts on this post!</p>
+                    </div>
+                {{end}}
+            </div>
+        </section>
+        
+        <!-- Back to Home -->
+        <div class="back-to-home">
+            <a href="/" class="btn btn-secondary">
+                ← Back to Home
+            </a>
+        </div>
     </main>
+    
+   <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const likeButtons = document.querySelectorAll('[data-action="like-comment"]');
+    const dislikeButtons = document.querySelectorAll('[data-action="dislike-comment"]');
+    
+    likeButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const commentId = this.getAttribute('data-comment-id');
+            likeComment(commentId, this);
+        });
+    });
+    
+    dislikeButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const commentId = this.getAttribute('data-comment-id');
+            dislikeComment(commentId, this);
+        });
+    });
+});
+
+async function likeComment(commentId, button) {
+    try {
+        const response = await fetch('/like-comment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: `comment_id=${commentId}`
+        });
+
+        if (response.status === 404) {
+            window.location.href = '/404';
+            return;
+        }
+
+        if (response.status === 400) {
+            window.location.href = '/400';
+            return;
+        }
+
+        if (!response.ok) {
+            showError('Произошла ошибка при лайке комментария');
+            return;
+        }
+
+        const data = await response.json();
+        
+        // Обновляем счетчик лайков в статистике
+        const commentStats = button.closest('.comment-actions').querySelector('.comment-stats');
+        const likesStat = commentStats.querySelector('.stat-item:first-child span');
+        const dislikesStat = commentStats.querySelector('.stat-item:last-child span');
+        
+        likesStat.textContent = `👍 ${data.likes} likes`;
+        dislikesStat.textContent = `👎 ${data.dislikes} dislikes`;
+    } catch (error) {
+        console.error('Error liking comment:', error);
+        showError('Сетевая ошибка при лайке комментария');
+    }
+}
+
+async function dislikeComment(commentId, button) {
+    try {
+        const response = await fetch('/dislike-comment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: `comment_id=${commentId}`
+        });
+
+        if (response.status === 404) {
+            window.location.href = '/404';
+            return;
+        }
+
+        if (response.status === 400) {
+            window.location.href = '/400';
+            return;
+        }
+
+        if (!response.ok) {
+            showError('Произошла ошибка при дизлайке комментария');
+            return;
+        }
+
+        const data = await response.json();
+        
+        // Обновляем счетчик дизлайков в статистике
+        const commentStats = button.closest('.comment-actions').querySelector('.comment-stats');
+        const likesStat = commentStats.querySelector('.stat-item:first-child span');
+        const dislikesStat = commentStats.querySelector('.stat-item:last-child span');
+        
+        likesStat.textContent = `👍 ${data.likes} likes`;
+        dislikesStat.textContent = `👎 ${data.dislikes} dislikes`;
+    } catch (error) {
+        console.error('Error disliking comment:', error);
+        showError('Сетевая ошибка при дизлайке комментария');
+    }
+}
+</script>
+<script src="/static/notifications.js"></script>
 </body>
 </html>
-{{end}}
+{{ end }}

@@ -3,60 +3,120 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Post - Forum</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Create Post - Go Forum</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <!-- Language Notice -->
+    <div class="language-notice">
+        <p>✨ This interface is displayed in English for better user experience</p>
+    </div>
+    
+    <!-- Header -->
     <header>
-        <nav>
-            <div class="nav-container">
-                <h1><a href="/">Forum</a></h1>
-                <div class="nav-links">
-                    <a href="/">Home</a>
-                    <a href="/my-posts">My Posts</a>
-                    <a href="/liked-posts">Liked Posts</a>
-                    {{if .User}}
-                        <span class="username">{{.User.Username}}</span>
-                    {{end}}
-                    <a href="/logout">Logout</a>
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main>
-        <div class="container">
-            <div class="form-container">
-                {{if .Flash}}
-                    <div class="flash-message {{.FlashClass}}">{{.Flash}}</div>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">Go Forum</a>
+            <nav class="nav-links">
+                <a href="/create-post" class="nav-active">Create Post</a>
+                <a href="/my-posts">My Posts</a>
+                <a href="/liked-posts">Liked Posts</a>
+            </nav>
+            <div class="user-menu">
+                {{if .User}}
+                    <span class="username">{{.User.Username}}</span>
+                    <a href="/logout" class="btn-logout">Logout</a>
                 {{end}}
-                <h2>Create New Post</h2>
-                <form method="POST" action="/create-post">
-                    <div class="form-group">
-                        <label for="title">Title:</label>
-                        <input type="text" id="title" name="title" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="content">Content:</label>
-                        <textarea id="content" name="content" rows="10" required></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>Categories:</label>
-                        <div class="checkbox-group">
-                            {{range .Categories}}
-                                <label class="checkbox-label">
-                                    <input type="checkbox" name="categories" value="{{.ID}}">
-                                    {{.Name}}
-                                </label>
-                            {{end}}
-                        </div>
-                    </div>
-                    <button type="submit" class="submit-btn">Publish Post</button>
-                </form>
             </div>
         </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h3>Categories</h3>
+            <p class="category-help-text">
+                Select one or more categories for your post
+            </p>
+            {{if .Categories}}
+                <div class="category-selection">
+                    {{range .Categories}}
+                        <div class="category-checkbox">
+                            <input type="checkbox" id="cat-{{.ID}}" name="categories" value="{{.ID}}" form="create-post-form">
+                            <label for="cat-{{.ID}}">{{.Name}}</label>
+                        </div>
+                    {{end}}
+                </div>
+            {{else}}
+                <p class="category-none">No categories available</p>
+            {{end}}
+        </aside>
+
+        <!-- Content Area -->
+        <section class="content">
+            <!-- Language Reminder -->
+            <div class="language-reminder">
+                <p>💡 <strong>Writing Tip:</strong> For better communication and search visibility, please write your posts and comments in English.</p>
+            </div>
+            
+            <!-- Inline Notifications -->
+            {{if .Flash}}
+                <div class="notification notification-{{if eq .FlashClass "error"}}error{{else}}success{{end}}">
+                    <span class="notification-content">{{.Flash}}</span>
+                </div>
+            {{end}}
+            
+            <!-- Form Header -->
+            <div class="form-header">
+                <h2>Create New Post</h2>
+                <p>Share your thoughts with the community</p>
+            </div>
+            
+            <!-- Create Post Form -->
+            <form id="create-post-form" method="POST" action="/create-post">
+                <div class="form-group">
+                    <label for="title">Post Title</label>
+                    <textarea id="title" name="title" rows="2" placeholder="Enter a title related to jobs or internships…" required>{{.Title}}</textarea>
+                    {{if .TitleError}}
+                        <div class="field-error">
+                            <span class="field-error-icon"></span>
+                            <span>{{.TitleError}}</span>
+                        </div>
+                    {{end}}
+                </div>
+                
+                <div class="form-group">
+                    <label for="content">Post Content</label>
+                    <textarea id="content" name="content" placeholder="Post your questions, advice, or experiences related to jobs and internships…" required>{{.Content}}</textarea>
+                    {{if .ContentError}}
+                        <div class="field-error">
+                            <span class="field-error-icon"></span>
+                            <span>{{.ContentError}}</span>
+                        </div>
+                    {{end}}
+                </div>
+                
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary flex-1">
+                        📝 Publish Post
+                    </button>
+                    <a href="/" class="btn btn-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </section>
+        
+        <!-- Back to Home -->
+        <div class="back-to-home">
+            <a href="/" class="btn btn-secondary">
+                ← Back to Home
+            </a>
+        </div>
     </main>
+    
+    <script src="/static/notifications.js"></script>
 </body>
 </html>
 {{end}}

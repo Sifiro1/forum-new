@@ -2,81 +2,287 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forum</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Go Forum - Home</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <!-- Language Notice -->
+    <div class="language-notice">
+        <p>✨ This interface is displayed in English for better user experience</p>
+    </div>
+    
+    <!-- Header -->
     <header>
-        <nav>
-            <div class="nav-container">
-                <h1><a href="/">Forum</a></h1>
-                <div class="nav-links">
-                    {{if .IsLoggedIn}}
-                        <a href="/create-post">Create Post</a>
-                        <a href="/my-posts">My Posts</a>
-                        <a href="/liked-posts">Liked Posts</a>
-                        <span class="username">{{.User.Username}}</span>
-                        <a href="/logout">Logout</a>
-                    {{else}}
-                        <a href="/login">Login</a>
-                        <a href="/register">Register</a>
-                    {{end}}
-                </div>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">Go Forum</a>
+            <nav class="nav-links">
+                {{if .User}}
+                    <a href="/create-post">Create Post</a>
+                    <a href="/my-posts">My Posts</a>
+                    <a href="/liked-posts">Liked Posts</a>
+                {{end}}
+            </nav>
+            <div class="user-menu">
+                {{if .User}}
+                    <span class="username">{{.User.Username}}</span>
+                    <a href="/logout" class="btn-logout">Logout</a>
+                {{else}}
+                    <a href="/login" class="btn btn-secondary">Login</a>
+                    <a href="/register" class="btn btn-primary">Register</a>
+                {{end}}
             </div>
-        </nav>
+        </div>
     </header>
 
+    <!-- Main Content -->
     <main>
-        <div class="container">
-            <div class="sidebar">
-                <h3>Categories</h3>
-                <ul class="category-list">
-                    {{range .Categories}}
-                        <li><a href="/filter?category={{.ID}}">{{.Name}}</a></li>
-                    {{end}}
-                </ul>
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h3>Categories</h3>
+            {{if .Categories}}
+                <form id="category-filter-form" method="GET" action="/filter">
+                    <div class="category-filter">
+                        <div class="category-checkbox">
+                            <input type="checkbox" id="all-posts" onchange="toggleAllPosts()">
+                            <label for="all-posts" class="font-semibold">All Posts</label>
+                        </div>
+                        {{range .Categories}}
+                            <div class="category-checkbox">
+                                <input type="checkbox" id="cat-filter-{{.ID}}" name="categories" value="{{.ID}}" onchange="updateFilter()">
+                                <label for="cat-filter-{{.ID}}">{{.Name}}</label>
+                            </div>
+                        {{end}}
+                    </div>
+                </form>
+            {{else}}
+                <p class="empty-state">No categories available.</p>
+            {{end}}
+        </aside>
+
+        <!-- Content Area -->
+        <section class="content">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1 class="page-title">Welcome to Go Forum</h1>
+                <p class="page-subtitle">Share your thoughts and connect with the community</p>
             </div>
 
-            <div class="content">
+            <!-- Posts Section -->
+            {{if .Posts}}
                 <div class="posts">
                     {{range .Posts}}
-                        <div class="post">
+                        <article class="post-card">
                             <div class="post-header">
-                                <h2><a href="/post/{{.ID}}">{{.Title}}</a></h2>
-                                <div class="post-meta">
-                                    <span>by {{.Username}}</span>
-                                    <span>{{.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                                <div>
+                                    <a href="/post/{{.ID}}" class="post-title">{{.Title}}</a>
+                                    <div class="post-meta">
+                                        <span>👤 {{.Username}}</span>
+                                        <span>📅 {{.CreatedAt.Format "2006-01-02 15:04"}}</span>
+                                    </div>
                                 </div>
                             </div>
+                            
                             <div class="post-content">
                                 <p>{{.Content}}</p>
                             </div>
-                            <div class="post-categories">
-                                {{range .Categories}}
-                                    <span class="category-tag">{{.}}</span>
-                                {{end}}
-                            </div>
+                            
+                            {{if .Categories}}
+                                <div class="post-categories">
+                                    {{range .Categories}}
+                                        <span class="category-tag">{{.}}</span>
+                                    {{end}}
+                                </div>
+                            {{end}}
+                            
                             <div class="post-actions">
-                                {{if $.IsLoggedIn}}
-                                    <form method="POST" action="/like-post" style="display: inline;">
-                                        <input type="hidden" name="post_id" value="{{.ID}}">
-                                        <button type="submit" class="like-btn">👍 {{.Likes}}</button>
-                                    </form>
-                                    <form method="POST" action="/dislike-post" style="display: inline;">
-                                        <input type="hidden" name="post_id" value="{{.ID}}">
-                                        <button type="submit" class="dislike-btn">👎 {{.Dislikes}}</button>
-                                    </form>
+                                {{if $.User}}
+                                    <div class="post-stats">
+                                        <div class="stat-item">
+                                            <span>👍 {{.Likes}} likes</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span>👎 {{.Dislikes}} dislikes</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span>💬 {{.CommentCount}} comments</span>
+                                        </div>
+                                    </div>
+                                    <div class="interaction-buttons">
+                                        <button class="btn-like" data-post-id="{{.ID}}" data-action="like">
+                                            <span>👍 Like</span>
+                                        </button>
+                                        <button class="btn-dislike" data-post-id="{{.ID}}" data-action="dislike">
+                                            <span>👎 Dislike</span>
+                                        </button>
+                                    </div>
                                 {{else}}
-                                    <span class="like-count">👍 {{.Likes}}</span>
-                                    <span class="dislike-count">👎 {{.Dislikes}}</span>
+                                    <div class="post-stats">
+                                        <div class="stat-item">
+                                            <span>👍 {{.Likes}} likes</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span>👎 {{.Dislikes}} dislikes</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span>💬 {{.CommentCount}} comments</span>
+                                        </div>
+                                    </div>
+                                    <p class="login-prompt">
+                                        <a href="/login" class="link-blue">Login</a> to interact with posts
+                                    </p>
                                 {{end}}
                             </div>
-                        </div>
+                        </article>
                     {{end}}
                 </div>
-            </div>
-        </div>
+            {{else}}
+                <div class="empty-state">
+                    <h3>No posts available yet</h3>
+                    <p>Be the first to create a post and start the conversation!</p>
+                    {{if .User}}
+                        <a href="/create-post" class="btn btn-primary">Create Post</a>
+                    {{else}}
+                        <p>Please <a href="/login" class="link-blue">login</a> or <a href="/register" class="link-blue">register</a> to create posts.</p>
+                    {{end}}
+                </div>
+            {{end}}
+        </section>
     </main>
+    
+  <script>
+    // Category filter functionality
+    function toggleAllPosts() {
+        const allPostsCheckbox = document.getElementById('all-posts');
+        const categoryCheckboxes = document.querySelectorAll('[name="categories"]');
+        
+        if (allPostsCheckbox.checked) {
+            categoryCheckboxes.forEach(cb => cb.checked = false);
+            window.location.href = '/';
+        }
+    }
+    
+    function updateFilter() {
+        const categoryCheckboxes = document.querySelectorAll('[name="categories"]:checked');
+        const allPostsCheckbox = document.getElementById('all-posts');
+        
+        if (categoryCheckboxes.length > 0) {
+            allPostsCheckbox.checked = false;
+        }
+        
+        if (categoryCheckboxes.length > 0) {
+            const selectedCategories = Array.from(categoryCheckboxes).map(cb => cb.value);
+            const url = '/filter?' + selectedCategories.map(id => `categories=${id}`).join('&');
+            window.location.href = url;
+        } else {
+            window.location.href = '/';
+        }
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const selectedCategories = urlParams.getAll('categories');
+        
+        if (selectedCategories.length > 0) {
+            selectedCategories.forEach(catId => {
+                const checkbox = document.getElementById(`cat-filter-${catId}`);
+                if (checkbox) checkbox.checked = true;
+            });
+        } else if (window.location.pathname === '/') {
+            const allPostsCheckbox = document.getElementById('all-posts');
+            if (allPostsCheckbox) allPostsCheckbox.checked = true;
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const likeButtons = document.querySelectorAll('[data-action="like"]');
+        const dislikeButtons = document.querySelectorAll('[data-action="dislike"]');
+        
+        likeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const postId = this.getAttribute('data-post-id');
+                likePost(postId, this);
+            });
+        });
+        
+        dislikeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const postId = this.getAttribute('data-post-id');
+                dislikePost(postId, this);
+            });
+        });
+    });
+
+    async function likePost(postId, button) {
+        try {
+            const response = await fetch('/like-post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: `post_id=${postId}`
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const postCard = button.closest('.post-card');
+                const likesStat = postCard.querySelector('.stat-item:nth-child(1) span');
+                const dislikesStat = postCard.querySelector('.stat-item:nth-child(2) span');
+                
+                if (likesStat) likesStat.textContent = `👍 ${data.likes} likes`;
+                if (dislikesStat) dislikesStat.textContent = `👎 ${data.dislikes} dislikes`;
+            } else if (response.status === 404) {
+                window.location.href = '/404';
+                return;
+            } else if (response.status === 400) {
+                window.location.href = '/400';
+                return;
+            } else {
+                showError('Ошибка при отправке запроса. Попробуйте снова.');
+            }
+        } catch (error) {
+            console.error('Error liking post:', error);
+            showError('Ошибка соединения. Попробуйте позже.');
+        }
+    }
+    
+    async function dislikePost(postId, button) {
+        try {
+            const response = await fetch('/dislike-post', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: `post_id=${postId}`
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                const postCard = button.closest('.post-card');
+                const likesStat = postCard.querySelector('.stat-item:nth-child(1) span');
+                const dislikesStat = postCard.querySelector('.stat-item:nth-child(2) span');
+                
+                if (likesStat) likesStat.textContent = `👍 ${data.likes} likes`;
+                if (dislikesStat) dislikesStat.textContent = `👎 ${data.dislikes} dislikes`;
+            } else if (response.status === 404) {
+                window.location.href = '/404';
+                return;
+            } else if (response.status === 400) {
+                window.location.href = '/400';
+                return;
+            } else {
+                showError('Ошибка при отправке запроса. Попробуйте снова.');
+            }
+        } catch (error) {
+            console.error('Error disliking post:', error);
+            showError('Ошибка соединения. Попробуйте позже.');
+        }
+    }
+</script>
+<script src="/static/notifications.js"></script>
 </body>
 </html>

@@ -3,54 +3,87 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Forum</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Login - Go Forum</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+    <!-- Language Notice -->
+    <div class="language-notice">
+        <p>✨ This interface is displayed in English for better user experience</p>
+    </div>
+    
+    <!-- Header -->
     <header>
-        <nav>
-            <div class="nav-container">
-                <h1><a href="/">Forum</a></h1>
-                <div class="nav-links">
-                    <a href="/register">Register</a>
-                </div>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">Go Forum</a>
+            <nav class="nav-links">
+                <!-- Empty for login page -->
+            </nav>
+            <div class="user-menu">
+                <a href="/register" class="btn btn-primary">Register</a>
             </div>
-        </nav>
+        </div>
     </header>
 
-    <main>
-        <div class="container">
-            <div class="form-container">
-                <h2>Login</h2>
+    <!-- Main Content -->
+    <main class="main-single-column">
+        <div class="form-container">
+            <!-- Language Info -->
+            <div class="language-info">
+                <p>💬 Welcome back! Please note that this project uses English as the main language for better community interaction.</p>
+            </div>
+            
+            <!-- Success Message -->
+            {{if .Success}}
+                <div class="notification notification-success">
+                    <span class="notification-content">Registration successful! You can now log in.</span>
+                </div>
+            {{end}}
+            
+            <!-- Error Message -->
+            {{if .Error}}
+                <div class="notification notification-error">
+                    <span class="notification-content">{{.Error}}</span>
+                </div>
+            {{end}}
+            
+            <!-- Form Header -->
+            <div class="form-header">
+                <h2>Welcome Back</h2>
+                <p>Sign in to your account to continue</p>
+            </div>
+            
+            <!-- Login Form -->
+            <form method="POST" action="/login" novalidate>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="Enter your email address" required>
+                </div>
                 
-                {{if .Success}}
-                    <div class="alert alert-success">
-                        Registration successful! You can now log in.
-                    </div>
-                {{end}}
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                </div>
                 
-                {{if .Error}}
-                    <div class="alert alert-error">
-                        {{.Error}}
-                    </div>
-                {{end}}
-                
-                <form method="POST" action="/login">
-                    <div class="form-group">
-                        <label for="email">Email:</label>
-                        <input type="email" id="email" name="email" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="password">Password:</label>
-                        <input type="password" id="password" name="password" required>
-                    </div>
-                    <button type="submit" class="submit-btn">Login</button>
-                </form>
-                <p>Don't have an account? <a href="/register">Register here</a></p>
+                <button type="submit" class="btn btn-primary button-full-width">
+                    Sign In
+                </button>
+            </form>
+            
+            <!-- Register Link -->
+            <div class="auth-divider">
+                <p class="text-secondary">
+                    Don't have an account? 
+                    <a href="/register" class="auth-link">
+                        Create one here
+                    </a>
+                </p>
             </div>
         </div>
     </main>
+    
+    <script src="/static/notifications.js"></script>
 </body>
 </html>
 {{end}}
