@@ -21,6 +21,12 @@ func main() {
 	}
 	defer db.Close()
 
+	// Run migrations to create tables and insert default categories
+	if err := database.RunMigrations(db); err != nil {
+		log.Fatalf("Failed to run migrations: %v", err)
+	}
+	log.Println("Migrations completed successfully!")
+
 	// Создаём новый ServeMux
 	mux := http.NewServeMux()
 
@@ -88,7 +94,6 @@ func main() {
 	// Даём серверу 5 секунд на завершение текущих запросов
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Fatal("Server forced to shutdown: ", err)
 	}

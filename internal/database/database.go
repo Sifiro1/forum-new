@@ -159,12 +159,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 const insertDefaultCategories = `
 INSERT OR IGNORE INTO categories (name, description) VALUES
-    ('Job Search', 'Discussions about searching for jobs and career advice'),
-    ('Job Offers', 'Posts with job offers and recruitment'),
-    ('Company Reviews', 'Reviews and feedback about companies'),
-    ('Job Search Tips', 'Tips and advice for job seekers'),
-    ('Hiring Tips', 'Advice for employers on hiring and recruitment'),
-    ('Internships', 'Internship opportunities and experiences');
+	('Founders Search', 'Discussions about searching for founders to start or join ventures'),
+    ('Co-founders Search', 'Posts seeking co-founders for startups'),
+    ('CTO-search', 'Opportunities and searches for CTO positions in startups'),
+    ('Startups Search', 'Information and searches for startup opportunities'),
+    ('Investors Search', 'Connecting with investors for funding'),
+    ('Tips for Investments', 'Advice on investing in startups and ventures');
 `
 
 // Database functions for user profile management
