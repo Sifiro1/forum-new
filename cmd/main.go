@@ -27,6 +27,14 @@ func main() {
 	}
 	log.Println("Migrations completed successfully!")
 
+	// First-version behavior: clear all sessions on startup so everyone is logged out
+	log.Println("Clearing all sessions on startup...")
+	if _, err := db.Exec("DELETE FROM sessions"); err != nil {
+		log.Printf("Failed to clear sessions on startup: %v", err)
+	} else {
+		log.Println("All sessions cleared on startup")
+	}
+
 	// Создаём новый ServeMux
 	mux := http.NewServeMux()
 
@@ -67,8 +75,9 @@ func main() {
 		handler.Handle404(w, r)
 	})
 
-	// Оборачиваем все маршруты в PanicMiddleware
-	finalHandler := handler.PanicMiddleware(mux)
+	// Оборачиваем все маршруты сначала в MethodRestrictionMiddleware (403 for non-GET/POST),
+	// затем в PanicMiddleware to catch panics.
+	finalHandler := handler.PanicMiddleware(handler.MethodRestrictionMiddleware(mux))
 
 	// Создаём сервер
 	srv := &http.Server{
@@ -96,6 +105,18 @@ func main() {
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Fatal("Server forced to shutdown: ", err)
+	}
+
+	// Optionally clear all sessions on shutdown if environment variable is set.
+	// This is useful for development or if you want to force all users to re-authenticate
+	// after a server restart. By default this behavior is disabled.
+	if os.Getenv("CLEAR_SESSIONS_ON_SHUTDOWN") == "true" {
+		log.Println("CLEAR_SESSIONS_ON_SHUTDOWN is true - clearing sessions table...")
+		if _, err := db.Exec("DELETE FROM sessions"); err != nil {
+			log.Printf("Failed to clear sessions on shutdown: %v", err)
+		} else {
+			log.Println("All sessions cleared successfully")
+		}
 	}
 
 	log.Println("Server exiting")

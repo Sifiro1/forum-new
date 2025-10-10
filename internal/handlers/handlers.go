@@ -1344,3 +1344,17 @@ func (h *Handler) PanicMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// MethodRestrictionMiddleware ensures only GET and POST requests are allowed.
+// For any other HTTP method it returns 403 Forbidden.
+func (h *Handler) MethodRestrictionMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodPost {
+			// Explicitly return 403 Forbidden for methods other than GET and POST
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
