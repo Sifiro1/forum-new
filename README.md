@@ -98,16 +98,20 @@ docker --version
 docker compose --version
 ```
 
-#### Quick Start
+#### Quick Start with build.sh script
 ```bash
-docker compose up -d --build
+chmod +x build.sh
+
+./build.sh          # build and start
+./build.sh stop     # stop containers
+./build.sh restart  # restart containers
+./build.sh logs     # view logs
+./build.sh clean    # stop and remove images
 ```
 
 Open your browser and navigate to **http://localhost:8080**
 
-#### Docker Management
-
-**Using Docker Compose:**
+#### Manual Docker Compose
 ```bash
 # Start services
 docker compose up -d --build
@@ -232,7 +236,9 @@ forum/
 │   │   └── post.go              # Additional post handlers
 │   ├── middleware/              # Authentication middleware
 │   ├── models/                  # Data models
-│   └── utils/                   # Helper utilities
+│   └── utils/
+│       ├── helpers.go           # Helper utilities
+│       └── helpers_test.go      # Unit tests (30 test cases)
 ├── static/
 │   ├── style.css                # Orange/black color theme
 │   ├── notifications.js         # Toast notifications
@@ -240,6 +246,7 @@ forum/
 ├── templates/                   # HTML templates
 │   └── *.html                   # Page templates
 ├── data/                        # SQLite database (created at runtime)
+├── build.sh                     # Docker build/manage script
 ├── Dockerfile
 ├── docker-compose.yml
 ├── go.mod
@@ -315,6 +322,20 @@ forum/
 - Session expiration management
 - Input validation and sanitization
 - Invalid category ID detection (tampered form values)
+
+## Testing
+
+Unit tests cover validation logic, helper functions and error detection:
+
+```bash
+go test ./internal/utils/ -v
+```
+
+Test coverage includes:
+- `ValidatePostData` — empty, short, long title/content, whitespace
+- `ValidateCommentData` — empty, too long, whitespace
+- `IsForeignKeyConstraintError` — true, false, nil
+- `contains`, `add`, `sub`, `truncate`, `initials`, `formatTime`, `IsValidURL`
 
 ## License
 
