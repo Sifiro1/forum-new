@@ -159,12 +159,16 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 const insertDefaultCategories = `
 INSERT OR IGNORE INTO categories (name, description) VALUES
-	('Founders Search', 'Discussions about searching for founders to start or join ventures'),
-    ('Co-founders Search', 'Posts seeking co-founders for startups'),
-    ('CTO-search', 'Opportunities and searches for CTO positions in startups'),
-    ('Startups Search', 'Information and searches for startup opportunities'),
-    ('Investors Search', 'Connecting with investors for funding'),
-    ('Tips for Investments', 'Advice on investing in startups and ventures');
+	('Go', 'Goroutines, channels, performance and the Go ecosystem'),
+    ('Python', 'Python for backend, data science, automation and machine learning'),
+    ('JavaScript', 'JavaScript, TypeScript, Node.js and frontend frameworks'),
+    ('Rust', 'Systems programming, memory safety and performance'),
+    ('Java', 'Java, Spring, JVM and enterprise development'),
+    ('C / C++', 'Low-level programming, systems and game development'),
+    ('Databases', 'SQL, NoSQL, schema design and query optimization'),
+    ('DevOps & Cloud', 'Docker, Kubernetes, CI/CD, AWS, GCP, Azure'),
+    ('Algorithms', 'Data structures, algorithms and interview preparation'),
+    ('Questions & Help', 'General programming questions — ask away, we help');
 `
 
 // Database functions for user profile management

@@ -8,9 +8,6 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <!-- Language Notice -->
-    <div class="language-notice">
-        <p>✨ This interface is displayed in English for better user experience</p>
     </div>
     
     <!-- Header -->
@@ -55,11 +52,6 @@
 
         <!-- Content Area -->
         <section class="content">
-            <!-- Language Reminder -->
-            <div class="language-reminder">
-                <p>💡 <strong>Writing Tip:</strong> For better communication and search visibility, please write your posts and comments in English.</p>
-            </div>
-            
             <!-- Inline Notifications -->
             {{if .Flash}}
                 <div class="notification notification-{{if eq .FlashClass "error"}}error{{else}}success{{end}}">

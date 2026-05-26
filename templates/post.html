@@ -8,9 +8,6 @@
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <!-- Language Notice -->
-    <div class="language-notice">
-        <p>✨ This interface is displayed in English for better user experience</p>
     </div>
     
     <!-- Header -->
@@ -116,9 +113,6 @@
             <!-- Comment Form -->
             {{if .IsLoggedIn}}
                 <form method="POST" action="/create-comment" class="comment-form">
-                    <div class="language-reminder mb-md">
-                        <p>💬 <strong>Discussion Tip:</strong> Please write your comments in English for better community interaction.</p>
-                    </div>
                     <input type="hidden" name="post_id" value="{{.Post.ID}}">
                     <div class="form-group comment-form-group">
                         <label for="comment-content">Add a comment</label>
