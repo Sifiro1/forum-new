@@ -1,6 +1,6 @@
 # Forum - Web Forum Application
 
-A web forum application built with Go, SQLite, and Docker that allows users to communicate through posts and comments.
+A web forum application built with Go, SQLite, and Docker for developers to discuss programming languages and technologies.
 
 ## Features
 
@@ -8,9 +8,11 @@ A web forum application built with Go, SQLite, and Docker that allows users to c
 - **Session Management**: Cookie-based sessions with UUID and expiration dates
 - **Posts & Comments**: Create posts with multiple categories, comment on posts (registered users only)
 - **Likes & Dislikes**: Like or dislike posts and comments (registered users only)
-- **Categories**: Organize posts by categories (subforum-like functionality)
+- **Categories**: Programming language and technology categories
 - **Filtering**: Filter posts by categories, user's own posts, or liked posts
-- **Responsive Design**: Mobile-friendly interface
+- **Email Validation**: Format check, Cyrillic detection, `@` symbol check, domain whitelist
+- **Category Validation**: Server-side check that submitted category IDs exist in the database
+- **Responsive Design**: Mobile-friendly interface with orange/black color theme
 
 ## Technology Stack
 
@@ -25,6 +27,23 @@ A web forum application built with Go, SQLite, and Docker that allows users to c
 
 - `github.com/mattn/go-sqlite3` - SQLite driver
 - `golang.org/x/crypto` - Password hashing
+
+## Categories
+
+The forum includes the following programming categories:
+
+| Category | Description |
+|---|---|
+| Go | Goroutines, channels, performance and the Go ecosystem |
+| Python | Backend, data science, automation and machine learning |
+| JavaScript | TypeScript, Node.js and frontend frameworks |
+| Rust | Systems programming, memory safety and performance |
+| Java | Spring, JVM and enterprise development |
+| C / C++ | Low-level programming, systems and game development |
+| Databases | SQL, NoSQL, schema design and query optimization |
+| DevOps & Cloud | Docker, Kubernetes, CI/CD, AWS, GCP, Azure |
+| Algorithms | Data structures, algorithms and interview preparation |
+| Questions & Help | General programming questions |
 
 ## Database Schema
 
@@ -65,6 +84,11 @@ go run ./cmd/main.go
 
 5. Open your browser and navigate to **http://localhost:8080**
 
+> **Note:** If you need to reset the database (e.g. after changing categories), delete `data/forum.db` before starting:
+> ```bash
+> rm data/forum.db && go run ./cmd/main.go
+> ```
+
 ### 🐳 Option 2: Docker Deployment
 
 #### Prerequisites
@@ -74,13 +98,12 @@ docker --version
 docker compose --version
 ```
 
-#### Quick Start Options
+#### Quick Start
 ```bash
 docker compose up -d --build
 ```
 
 Open your browser and navigate to **http://localhost:8080**
-
 
 #### Docker Management
 
@@ -136,7 +159,6 @@ docker run --rm -v forum_data:/data -v $(pwd):/backup alpine tar xzf /backup/for
 
 - **`Dockerfile`** - Multi-stage build for optimized image
 - **`docker-compose.yml`** - Container orchestration configuration
-- **`build.sh`** - Automated Docker management script
 
 ### Docker Features
 
@@ -159,75 +181,34 @@ docker run --rm -v forum_data:/data -v $(pwd):/backup alpine tar xzf /backup/for
 
 ### Common Docker Credential Issues
 
-If you encounter the following errors during `docker compose build`:
+If you encounter the following error during `docker compose build`:
 
 ```
-[+] Building 1.0s (4/4) FINISHED
- => [internal] load local bake definitions                                                                                                                                          0.0s
- => => reading from stdin 487B                                                                                                                                                      0.0s
- => [internal] load build definition from Dockerfile                                                                                                                                0.0s
- => => transferring dockerfile: 2.25kB                                                                                                                                              0.0s
- => ERROR [internal] load metadata for docker.io/library/alpine:latest                                                                                                              0.7s
- => ERROR [internal] load metadata for docker.io/library/golang:1.22-alpine                                                                                                         0.7s
-------
- > [internal] load metadata for docker.io/library/alpine:latest:
-------
-------
- > [internal] load metadata for docker.io/library/golang:1.22-alpine:
-------
 failed to solve: error getting credentials - err: exec: "docker-credential-desktop": executable file not found in $PATH, out: ``
 ```
 
-This error typically occurs in educational environments or on shared computers where Docker Desktop configuration cannot be modified. The issue is related to Docker trying to authenticate with Docker Hub but not finding the credential helper.
+**Solution:**
 
-#### Solution for Educational/Restricted Environments
-
-**Step 1: Pre-pull required images**
 ```bash
+# Step 1: Pre-pull required images
 docker pull golang:1.22-alpine
 docker pull alpine:latest
-```
 
-**Step 2: Build the application manually**
-```bash
+# Step 2: Build manually
 docker build -t myapp .
-```
 
-**Step 3: Run the container**
-```bash
+# Step 3: Run
 docker run -it --rm -p 8080:8080 --name forum-site myapp
 ```
 
-**Step 4: Stop the server**
-- Simply press `CTRL + C` in the terminal
-- The container will be automatically removed due to the `--rm` flag
-
-#### Docker Cleanup Explanation
-
-The commands above use `--rm` flag and `CTRL + C` shutdown method which automatically handles the Docker cleanup process. This addresses the question "Does the project have no unused objects in docker?" as described in the [Docker Pruning Documentation](https://docs.docker.com/engine/manage-resources/pruning/).
-
-The `--rm` flag ensures:
-- Automatic container removal when stopped
-- No unused container objects left behind
-- Clean Docker environment without manual cleanup
-
-Then access the application at `http://localhost:3000`
+Press `CTRL + C` to stop. The `--rm` flag automatically removes the container on exit.
 
 #### Verification Commands
 
-Check if the container exists (running or stopped):
 ```bash
-docker ps -a
-```
-
-Check Docker images:
-```bash
-docker images
-```
-
-Check for any unused Docker objects:
-```bash
-docker system df
+docker ps -a       # check containers
+docker images      # check images
+docker system df   # check unused objects
 ```
 
 ## Project Structure
@@ -235,26 +216,35 @@ docker system df
 ```
 forum/
 ├── cmd/
-│   └── main.go              # Application entry point
-├── internal/                # Private application code
-│   ├── config/              # Configuration management
-│   ├── database/            # Database connection and migrations
-│   ├── handlers/            # HTTP request handlers
-│   ├── middleware/          # Authentication middleware
-│   ├── models/              # Data models
-│   └── utils/               # Helper utilities
-├── static/                  # Web assets
-│   ├── style.css            # Styling
-│   ├── notifications.js     # JavaScript
-│   └── images/              # Static images
-├── templates/               # HTML templates
-│   └── *.html               # Page templates
-├── data/                    # SQLite database (created at runtime)
-├── Dockerfile               # Docker configuration
-├── docker-compose.yml       # Docker Compose configuration
-├── go.mod                   # Go module dependencies
-├── go.sum                   # Go module checksums
-└── README.md                # Project documentation
+│   └── main.go                  # Application entry point
+├── internal/
+│   ├── database/                # Database layer (split by responsibility)
+│   │   ├── db.go                # InitDB, RunMigrations
+│   │   ├── schema.go            # Table definitions and seed data
+│   │   ├── users.go             # User queries
+│   │   ├── posts.go             # Post queries
+│   │   ├── categories.go        # Category queries
+│   │   ├── comments.go          # Comment queries
+│   │   ├── likes.go             # Like/dislike queries
+│   │   └── sessions.go          # Session queries
+│   ├── handlers/                # HTTP request handlers
+│   │   ├── handlers.go          # Auth, home, post, comment handlers
+│   │   └── post.go              # Additional post handlers
+│   ├── middleware/              # Authentication middleware
+│   ├── models/                  # Data models
+│   └── utils/                   # Helper utilities
+├── static/
+│   ├── style.css                # Orange/black color theme
+│   ├── notifications.js         # Toast notifications
+│   └── images/                  # Static images
+├── templates/                   # HTML templates
+│   └── *.html                   # Page templates
+├── data/                        # SQLite database (created at runtime)
+├── Dockerfile
+├── docker-compose.yml
+├── go.mod
+├── go.sum
+└── README.md
 ```
 
 ## API Endpoints
@@ -283,7 +273,9 @@ forum/
 ## Features Implementation
 
 ### User Registration & Authentication
-- Email and username uniqueness validation
+- Email validation: format, `@` symbol, Cyrillic characters, domain whitelist
+- Allowed email domains: gmail.com, mail.ru, yahoo.com, hotmail.com, outlook.com, icloud.com, yandex.ru, protonmail.com and others
+- Email and username uniqueness check against the database
 - Password encryption using bcrypt
 - Cookie-based session management with UUID
 - Session expiration handling
@@ -291,22 +283,21 @@ forum/
 
 ### Posts & Comments System
 - Multi-category post creation
-- Rich content support
+- Server-side validation that category IDs exist in the database (prevents manipulation via browser DevTools)
 - Threaded comment system
 - Timestamp tracking
 - User association for content
 
 ### Voting System
 - Like/dislike functionality for posts and comments
-- Toggle-based voting (prevent duplicate votes)
+- Toggle-based voting (prevents duplicate votes)
 - Real-time vote count updates
 - User-specific vote tracking
 
 ### Content Filtering
-- Category-based filtering (subforum functionality)
+- Category-based filtering
 - User-specific post filtering (my posts)
 - Liked posts filtering for registered users
-- Dynamic content loading
 
 ## Security Features
 
@@ -314,25 +305,16 @@ forum/
 - **Session Security**: UUID-based session IDs with expiration
 - **SQL Injection Prevention**: Prepared statements throughout
 - **XSS Protection**: HTML escaping in templates
-- **CSRF Protection**: Proper form handling and validation
 - **Authentication Middleware**: Route protection for sensitive endpoints
+- **Input Validation**: Email format, Cyrillic, domain whitelist, category ID existence check
 
 ## Error Handling
 
-- Comprehensive HTTP status code usage (400, 404, 500)
-- Custom error pages with proper styling
+- HTTP status codes: 400, 404, 500 with custom error pages
 - Graceful database error handling
 - Session expiration management
 - Input validation and sanitization
-
-## Development Guidelines
-
-- Follow Go best practices and standard project layout
-- Use proper error handling throughout the application
-- Implement comprehensive logging for debugging
-- Maintain clean separation of concerns
-- Use dependency injection for better testability
-- Document all public functions and types
+- Invalid category ID detection (tampered form values)
 
 ## License
 
