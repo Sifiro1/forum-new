@@ -230,13 +230,25 @@ func (h *Handler) RegisterHandler(w http.ResponseWriter, r *http.Request) {
 			log.Println("ERROR: Email contains spaces")
 			data.EmailError = "Email address cannot contain spaces."
 			hasErrors = true
-		} else if len(email) > 254 { // RFC 5321 ограничение
+		} else if hasCyrillic(email) {
+			log.Println("ERROR: Email contains Cyrillic characters")
+			data.EmailError = "Email address cannot contain Cyrillic characters. Please use Latin letters only."
+			hasErrors = true
+		} else if !strings.Contains(email, "@") {
+			log.Println("ERROR: Email missing @ symbol")
+			data.EmailError = "Email address must contain the '@' symbol (e.g. user@example.com)."
+			hasErrors = true
+		} else if len(email) > 254 {
 			log.Println("ERROR: Email too long")
 			data.EmailError = "Email address is too long (maximum 254 characters)."
 			hasErrors = true
 		} else if !isValidEmail(email) {
 			log.Println("ERROR: Invalid email format")
-			data.EmailError = "Please enter a valid email address."
+			data.EmailError = "Please enter a valid email address (e.g. user@example.com)."
+			hasErrors = true
+		} else if !isAllowedEmailDomain(email) {
+			log.Println("ERROR: Unknown email domain")
+			data.EmailError = "Please use a known email provider: gmail.com, mail.ru, yahoo.com, hotmail.com, outlook.com, icloud.com, yandex.ru and others."
 			hasErrors = true
 		}
 
@@ -729,6 +741,61 @@ func (h *Handler) CreatePostHandler(w http.ResponseWriter, r *http.Request) {
 			if err := tmpl.ExecuteTemplate(w, "create_post", data); err != nil {
 				h.renderError500(w, r, fmt.Errorf("failed to execute create_post template: %v", err))
 				return
+			}
+			return
+		}
+
+		// Validate that all submitted category IDs exist in the database
+		var categoryIDs []int
+		for _, catStr := range selectedCategories {
+			catID, err := strconv.Atoi(catStr)
+			if err != nil || catID <= 0 {
+				h.renderError400(w, r, "Invalid category selection.")
+				return
+			}
+			categoryIDs = append(categoryIDs, catID)
+		}
+
+		placeholders := strings.Repeat("?,", len(categoryIDs)-1) + "?"
+		catArgs := make([]interface{}, len(categoryIDs))
+		for i, id := range categoryIDs {
+			catArgs[i] = id
+		}
+		var validCount int
+		catCheckQuery := fmt.Sprintf("SELECT COUNT(*) FROM categories WHERE id IN (%s)", placeholders)
+		if err := h.db.QueryRow(catCheckQuery, catArgs...).Scan(&validCount); err != nil || validCount != len(categoryIDs) {
+			log.Printf("Invalid category IDs submitted: %v (valid: %d)", categoryIDs, validCount)
+			categories, err2 := database.GetAllCategories(h.db)
+			if err2 != nil {
+				h.renderError500(w, r, fmt.Errorf("failed to load categories: %v", err2))
+				return
+			}
+			data := struct {
+				User         *models.User
+				Categories   []models.Category
+				IsLoggedIn   bool
+				Flash        string
+				FlashClass   string
+				Title        string
+				Content      string
+				TitleError   string
+				ContentError string
+			}{
+				User:       user,
+				Categories: categories,
+				IsLoggedIn: true,
+				Flash:      "Invalid category selection. Please select categories from the list.",
+				FlashClass: "error",
+				Title:      title,
+				Content:    content,
+			}
+			tmpl, err2 := template.New("create_post").Funcs(utils.TemplateFuncs()).ParseFiles("templates/create_post.html")
+			if err2 != nil {
+				h.renderError500(w, r, fmt.Errorf("failed to parse create_post template: %v", err2))
+				return
+			}
+			if err2 := tmpl.ExecuteTemplate(w, "create_post", data); err2 != nil {
+				h.renderError500(w, r, fmt.Errorf("failed to execute create_post template: %v", err2))
 			}
 			return
 		}
@@ -1326,6 +1393,37 @@ func (h *Handler) LikedPostsHandler(w http.ResponseWriter, r *http.Request) {
 func isValidEmail(email string) bool {
 	emailRegex := regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 	return emailRegex.MatchString(email)
+}
+
+func hasCyrillic(s string) bool {
+	cyrillicRegex := regexp.MustCompile(`\p{Cyrillic}`)
+	return cyrillicRegex.MatchString(s)
+}
+
+func isAllowedEmailDomain(email string) bool {
+	allowedDomains := []string{
+		"gmail.com", "googlemail.com",
+		"mail.ru", "inbox.ru", "bk.ru", "list.ru",
+		"yahoo.com", "yahoo.co.uk", "yahoo.fr", "yahoo.de",
+		"hotmail.com", "hotmail.co.uk", "hotmail.fr",
+		"outlook.com", "outlook.fr", "outlook.de",
+		"live.com", "live.co.uk", "live.fr",
+		"icloud.com", "me.com", "mac.com",
+		"protonmail.com", "proton.me",
+		"yandex.ru", "yandex.com", "yandex.kz",
+		"rambler.ru",
+	}
+	parts := strings.SplitN(email, "@", 2)
+	if len(parts) != 2 {
+		return false
+	}
+	domain := strings.ToLower(parts[1])
+	for _, allowed := range allowedDomains {
+		if domain == allowed {
+			return true
+		}
+	}
+	return false
 }
 
 // Функция проверки username (буквы, цифры, пробелы, подчеркивания и дефисы)
